@@ -4,7 +4,7 @@ import { CanvasTexture, CatmullRomCurve3, SRGBColorSpace, Vector3 } from 'three'
 import { room } from './layout'
 
 const guide = new CatmullRomCurve3([
-  new Vector3(.22, .009, 6.15), new Vector3(-.73, .009, 2.9),
+  new Vector3(1.02, .009, 8.58), new Vector3(.22, .009, 6.15), new Vector3(-.73, .009, 2.9),
   new Vector3(-1.72, .009, .5), new Vector3(-1.65, .009, -1.4),
   new Vector3(-.05, .009, -2.9), new Vector3(.96, .009, -3.35),
 ]).getPoints(70)
@@ -13,7 +13,7 @@ function concreteTexture() {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 1024
   const context = canvas.getContext('2d')!
-  context.fillStyle = '#a29a91'
+  context.fillStyle = '#928b85'
   context.fillRect(0, 0, 1024, 1024)
   let seed = 82
   const random = () => {
@@ -45,8 +45,8 @@ export function Floor({ reflection }: { reflection: number }) {
   const texture = useMemo(concreteTexture, [])
   useEffect(() => () => texture.dispose(), [texture])
   return <>
-    <mesh position={[0, 0, -.15]} rotation-x={-Math.PI / 2}>
-      <planeGeometry args={[room.width, room.depth]} />
+    <mesh position={[0, 0, 2.35]} rotation-x={-Math.PI / 2}>
+      <planeGeometry args={[room.width, room.depth + 5]} />
       {reflection ? <MeshReflectorMaterial map={texture} roughness={.53} resolution={reflection}
         blur={[130, 68]} mixBlur={1} mixStrength={.38} mirror={.08} />
         : <meshStandardMaterial map={texture} roughness={.62} metalness={.07} />}

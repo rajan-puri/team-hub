@@ -13,8 +13,8 @@ const navy = '#233448'
 const cream = '#fff5ed'
 const teal = '#168d85'
 const trim = '#142735'
-const cameraPosition: Point = [1.15, 3.53, 13.05]
-const focus = new Vector3(-.14, 1.10, -2.9)
+const cameraPosition: Point = [1.14, 3.24, 13.15]
+const focus = new Vector3(-.16, .36, -2.9)
 
 function Box({ size, at, colour, glow, opacity = 1, map, roughness = .72, metalness = 0 }: {
   size: Point; at: Point; colour: string; glow?: string; opacity?: number; map?: Texture; roughness?: number; metalness?: number
@@ -301,7 +301,7 @@ function Wordmark() {
     return map
   }, [])
   useEffect(() => () => texture.dispose(), [texture])
-  return <mesh position={[-.80, 2.98, -6.12]}>
+  return <mesh position={[-.43, 3.12, -6.12]}>
     <planeGeometry args={[3.6, 1.20]} />
     <meshBasicMaterial map={texture} transparent depthWrite={false} toneMapped={false} />
   </mesh>
@@ -310,12 +310,12 @@ function Wordmark() {
 function RingLights() {
   const warm = useMemo(() => new Color().setRGB(2.6, 1.67, .95), [])
   return <>
-    {([[4.70,3.60,2.35,1.42], [3.25,3.61,-1.13,1.03], [-5.85,3.64,-2.0,.83]] as const).map(([x,y,z,r]) =>
+    {([[2.85,3.92,6.65,1.20], [4.28,3.79,1.3,1.18], [-5.65,3.73,-1.9,.88]] as const).map(([x,y,z,r]) =>
       <group key={x} position={[x,y,z]}>
-        <mesh position-y={.045} rotation-x={-Math.PI / 2}>
+        <mesh position-y={.045} rotation-x={-1.34}>
           <torusGeometry args={[r,.091,8,56]} /><meshStandardMaterial color="#2e343a" roughness={.35} metalness={.55} />
         </mesh>
-        <mesh rotation-x={-Math.PI / 2}>
+        <mesh rotation-x={-1.34}>
           <torusGeometry args={[r,.048,8,56]} /><meshBasicMaterial color={warm} />
         </mesh>
         {[-.68,.68].map(offset => <Box key={offset} size={[.025,.65,.025]} at={[offset*r,.34,0]} colour="#3c3d3e" />)}
@@ -326,7 +326,7 @@ function RingLights() {
 function Neon({ reducedMotion }: { reducedMotion: boolean }) {
   const light = useRef<PointLight>(null)
   useFrame(({ clock }) => {
-    if (light.current) light.current.intensity = 4.1 + (reducedMotion ? 0 : .90 * Math.sin(clock.elapsedTime * 1.5))
+    if (light.current) light.current.intensity = 2.85 + (reducedMotion ? 0 : .90 * Math.sin(clock.elapsedTime * 1.5))
   })
   const drawing: Point[][] = [
     [[-.33,.04,0],[.28,.04,0],[.27,-.12,0],[.18,-.25,0],[0,-.30,0],[-.20,-.25,0],[-.31,-.12,0],[-.33,.04,0]],
@@ -340,7 +340,7 @@ function Neon({ reducedMotion }: { reducedMotion: boolean }) {
       <Line points={points} color="#ff8a2b" lineWidth={12} opacity={.15} transparent toneMapped={false} />
       <Line points={points} color="#ffe3a1" lineWidth={3.4} toneMapped={false} />
     </group>)}
-    <pointLight ref={light} position={[0,0,.20]} intensity={4.1} distance={2.3} color="#ffa856" />
+    <pointLight ref={light} position={[0,0,.20]} intensity={2.85} distance={2.3} color="#ffa856" />
   </group>
 }
 
@@ -425,7 +425,7 @@ function Studio({ members, onSelect, reducedMotion, debug, quality }: {
     </Environment>}
     <directionalLight position={[10, 5, -3]} intensity={1.2} color="#bedcff" />
     <Floor reflection={presets[quality].reflection} />
-    <Box size={[room.width, .18, room.depth]} at={[0, -.11, -.15]} colour="#70513e" />
+    <Box size={[room.width, .18, room.depth + 5]} at={[0, -.11, 2.35]} colour="#70513e" />
     <Box size={[22.2,.15,17.3]} at={[0,4.43,1.92]} colour="#23282e" glow="#242930" />
     {[-5.5,-3.8,-2.1,-.4,1.3,3,4.7,6.4,8.1].map(z => <group key={z}>
       <Box size={[21.7,.175,.185]} at={[0,4.28,z]} colour="#37393a" roughness={.42} metalness={.35} />
