@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { dayNumber, officeTimeZone, useTeamPulse } from './useTeamPulse'
 import { presence, reactions } from './office'
 import { OfficeScene } from './scene/Office'
+import { presets } from './scene/RenderQuality'
 import './styles.css'
 
 const width = 1920
@@ -109,6 +110,9 @@ function Header({ now, isDemo }) {
 function Office({ members, setDemoStatus }) {
   const [selected, setSelected] = useState(null)
   const [debug, setDebug] = useState(false)
+  const [quality, setQuality] = useState('medium')
+  const [fps, setFps] = useState(null)
+  const metrics = new URLSearchParams(window.location.search).has('metrics')
   const trigger = useRef(null)
   const member = members.find(item => item.id === selected)
   const reaction = member && reactions[member.reaction]
@@ -123,7 +127,7 @@ function Office({ members, setDemoStatus }) {
 
   return <section className="office absolute inset-0" aria-label="Virtual office"
     onKeyDown={event => { if (event.key === 'Escape' && member) closeCard() }}>
-    <div className="office-canvas"><OfficeScene members={members} onSelect={selectMember} debug={debug} /></div>
+    <div className="office-canvas"><OfficeScene members={members} onSelect={selectMember} debug={debug} quality={quality} onFps={metrics ? setFps : undefined} /></div>
     <div className="office-roster" aria-label="Team members">
       {members.map(({ id, name, status }) => {
         const [label, colour] = presence[status]
@@ -134,6 +138,14 @@ function Office({ members, setDemoStatus }) {
           <i /><span>{name.split(' ')[0]}</span>
         </button>
       })}
+      <div className="quality-tools">
+        {metrics && <output aria-label="Rendered frames per second"><span>{fps ?? '—'}</span> fps</output>}
+        <label><span className="sr-only">Scene quality</span>
+          <select value={quality} onChange={event => { setQuality(event.target.value); setFps(null) }}>
+            {Object.entries(presets).map(([id, preset]) => <option key={id} value={id}>{preset.label}</option>)}
+          </select>
+        </label>
+      </div>
       {import.meta.env.DEV && <button type="button" className="hotspot debug-toggle"
         aria-pressed={debug} onClick={() => setDebug(value => !value)}>Debug paths</button>}
     </div>

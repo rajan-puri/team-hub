@@ -6,50 +6,58 @@ import { room } from './layout'
 const guide = new CatmullRomCurve3([
   new Vector3(.22, .009, 6.15), new Vector3(-.73, .009, 2.9),
   new Vector3(-1.72, .009, .5), new Vector3(-1.65, .009, -1.4),
-  new Vector3(-.05, .009, -2.9),
-]).getPoints(64)
+  new Vector3(-.05, .009, -2.9), new Vector3(.96, .009, -3.35),
+]).getPoints(70)
 
-function woodTexture() {
+function concreteTexture() {
   const canvas = document.createElement('canvas')
-  canvas.width = 1024
-  canvas.height = 640
+  canvas.width = canvas.height = 1024
   const context = canvas.getContext('2d')!
+  context.fillStyle = '#a29a91'
+  context.fillRect(0, 0, 1024, 1024)
   let seed = 82
   const random = () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
     return seed / 4294967296
   }
-  for (let row = 0; row < 32; row++) {
-    const y = row * 20
-    const offset = row % 3 * 93
-    for (let x = -offset; x < 1024; x += 302) {
-      const light = 42 + random() * 12
-      context.fillStyle = `hsl(${23 + random() * 7} 31% ${light}%)`
-      context.fillRect(x, y, 302, 20)
-      context.fillStyle = '#472a1c55'
-      context.fillRect(x, y, 302, 1)
-      context.fillRect(x, y, 1, 20)
-      for (let grain = 0; grain < 24; grain++) {
-        context.fillStyle = grain % 2 ? '#f9ca8f12' : '#37231a18'
-        context.fillRect(x + random() * 242, y + 2 + random() * 17, random() * 58, .65)
-      }
-    }
+  for (let i = 0; i < 105; i++) {
+    const x = random() * 1024, y = random() * 1024, radius = 12 + random() * 105
+    const cloud = context.createRadialGradient(x, y, 0, x, y, radius)
+    cloud.addColorStop(0, i % 2 ? '#68564b17' : '#e0d2c129')
+    cloud.addColorStop(1, '#a29a9100')
+    context.fillStyle = cloud
+    context.fillRect(x - radius, y - radius, radius * 2, radius * 2)
   }
+  for (let i = 0; i < 19000; i++) {
+    context.fillStyle = i % 3 ? '#ebe2d414' : '#41382e21'
+    context.fillRect(random() * 1024, random() * 1024, 1 + random() * 2, 1)
+  }
+  context.fillStyle = '#5c54493b'
+  for (const y of [257, 512, 768]) context.fillRect(0, y, 1024, .6)
+  for (const x of [256, 512, 769]) context.fillRect(x, 0, .6, 1024)
   const texture = new CanvasTexture(canvas)
   texture.colorSpace = SRGBColorSpace
+  texture.anisotropy = 4
   return texture
 }
 
-export function Floor() {
-  const texture = useMemo(woodTexture, [])
+export function Floor({ reflection }: { reflection: number }) {
+  const texture = useMemo(concreteTexture, [])
   useEffect(() => () => texture.dispose(), [texture])
   return <>
     <mesh position={[0, 0, -.15]} rotation-x={-Math.PI / 2}>
       <planeGeometry args={[room.width, room.depth]} />
-      <MeshReflectorMaterial map={texture} roughness={.58} resolution={256}
-        blur={[210, 85]} mixBlur={1} mixStrength={.48} mirror={.08} />
+      {reflection ? <MeshReflectorMaterial map={texture} roughness={.53} resolution={reflection}
+        blur={[130, 68]} mixBlur={1} mixStrength={.38} mirror={.08} />
+        : <meshStandardMaterial map={texture} roughness={.62} metalness={.07} />}
     </mesh>
-    <Line points={guide} color="#ff9a51" lineWidth={10} transparent opacity={.14} toneMapped={false} />
-    <Line points={guide} color="#ffddb0" lineWidth={3} toneMapped={false} />
+    <mesh position={[8, .011, -2.65]} rotation-x={-Math.PI / 2} scale={[2.4, 3.45, 1]}>
+      <planeGeometry args={[2, 2]} />
+      <shaderMaterial transparent depthWrite={false}
+        vertexShader="varying vec2 coords; void main(){coords=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}"
+        fragmentShader="varying vec2 coords; void main(){float alpha=1.0-smoothstep(0.08,0.5,length(coords-0.5));gl_FragColor=vec4(0.63,0.78,1.0,alpha*0.20);}" />
+    </mesh>
+    <Line points={guide} color="#ff9a51" lineWidth={10} transparent opacity={.17} toneMapped={false} />
+    <Line points={guide} color="#ffe1b6" lineWidth={3.4} toneMapped={false} />
   </>
 }

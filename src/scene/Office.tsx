@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { Html, Line, RoundedBox } from '@react-three/drei'
-import { CanvasTexture, SRGBColorSpace, Vector3, type Group } from 'three'
+import { Environment, Html, Lightformer, Line, RoundedBox } from '@react-three/drei'
+import { ACESFilmicToneMapping, CanvasTexture, SRGBColorSpace, Vector3, type Group } from 'three'
 import { Character } from './Character'
 import { BehaviorDirector, type Actor, type Member } from './BehaviorDirector'
 import { Floor } from './Floor'
+import { presets, RenderQuality, type Quality } from './RenderQuality'
 import { amenities, anchors, cabins, room, seats, type Point } from './layout'
 
 const navy = '#233448'
@@ -12,8 +13,8 @@ const wood = '#ae7853'
 const cream = '#e7dacf'
 const teal = '#198880'
 const trim = '#142735'
-const cameraPosition: Point = [1.0, 2.95, 12.6]
-const focus = new Vector3(.05, 1.25, -3.15)
+const cameraPosition: Point = [1.15, 4.05, 12.8]
+const focus = new Vector3(.04, 1.57, -2.75)
 
 function Box({ size, at, colour, glow, opacity = 1 }: {
   size: Point; at: Point; colour: string; glow?: string; opacity?: number
@@ -240,8 +241,8 @@ function DebugScene({ director }: { director: BehaviorDirector }) {
   </>
 }
 
-function Studio({ members, onSelect, reducedMotion, debug }: {
-  members: Member[]; onSelect: (id: string) => void; reducedMotion: boolean; debug: boolean
+function Studio({ members, onSelect, reducedMotion, debug, quality }: {
+  members: Member[]; onSelect: (id: string) => void; reducedMotion: boolean; debug: boolean; quality: Quality
 }) {
   const [director] = useState(() => new BehaviorDirector())
   useFrame((_, delta) => director.update(members, delta), -1)
@@ -255,11 +256,16 @@ function Studio({ members, onSelect, reducedMotion, debug }: {
   return <>
     <color attach="background" args={['#0d1c2b']} />
     <fog attach="fog" args={['#0d1c2b', 25, 46]} />
-    <hemisphereLight args={['#c6e2f4', '#9e775b', 1.44]} />
-    <directionalLight position={[3, 8, 5]} intensity={1.68} color="#ffe1b9" />
+    <hemisphereLight args={['#e2efff', '#a68c72', 1.58]} />
+    <directionalLight position={[3, 8, 5]} intensity={2.10} color="#ffe5c9" />
     <pointLight position={[-6, 3, -3]} intensity={19} distance={9} color="#ffb772" />
     <pointLight position={[4, 2.8, 1.85]} intensity={12} distance={9} color="#ffcf99" />
-    <Floor />
+    {(quality === 'high' || quality === 'medium') && <Environment resolution={128} frames={1} environmentIntensity={.32}>
+      <Lightformer form="rect" intensity={2.3} color="#cfe7ff" position={[8, 4, 2]} scale={[9, 7]} target={[0, 0, 0]} />
+      <Lightformer form="rect" intensity={1.8} color="#ffc38d" position={[-6, 5, 0]} scale={[10, 5]} target={[0, 0, 0]} />
+    </Environment>}
+    <directionalLight position={[10, 5, -3]} intensity={1.2} color="#bedcff" />
+    <Floor reflection={presets[quality].reflection} />
     <Box size={[room.width, .18, room.depth]} at={[0, -.11, -.15]} colour="#70513e" />
     <Box size={[22.2, .15, 17.3]} at={[0, 4.43, 1.92]} colour="#2c3a43" glow="#151a21" />
     {[-5.5, -3.8, -2.1, -.4, 1.3, 3, 4.7, 6.4, 8.1].map(z => <group key={z}>
@@ -334,7 +340,7 @@ function Studio({ members, onSelect, reducedMotion, debug }: {
   </>
 }
 
-export function OfficeScene({ members, onSelect, debug = false }: { members: Member[]; onSelect: (id: string) => void; debug?: boolean }) {
+export function OfficeScene({ members, onSelect, debug = false, quality, onFps }: { members: Member[]; onSelect: (id: string) => void; debug?: boolean; quality: Quality; onFps?: (fps: number) => void }) {
   const [hidden, setHidden] = useState(false)
   const [reducedMotion, setReducedMotion] = useState(false)
   useEffect(() => {
@@ -350,9 +356,10 @@ export function OfficeScene({ members, onSelect, debug = false }: { members: Mem
       preference.removeEventListener('change', updateMotion)
     }
   }, [])
-  return <Canvas dpr={[1, 1.35]} resize={{ offsetSize: true }} frameloop={hidden ? 'never' : 'always'}
-    camera={{ position: cameraPosition, fov: 34, near: .1, far: 70 }}
+  return <Canvas dpr={presets[quality].dpr} gl={{ toneMapping: ACESFilmicToneMapping }} resize={{ offsetSize: true }} frameloop={hidden ? 'never' : 'always'}
+    camera={{ position: cameraPosition, fov: 48, near: .1, far: 70 }}
     fallback={<p className="office-fallback">The 3D office needs WebGL. You can still use the team controls.</p>}>
-    <Studio members={members} onSelect={onSelect} reducedMotion={reducedMotion} debug={debug} />
+    <Studio members={members} onSelect={onSelect} reducedMotion={reducedMotion} debug={debug} quality={quality} />
+    <RenderQuality quality={quality} onFps={onFps} />
   </Canvas>
 }
