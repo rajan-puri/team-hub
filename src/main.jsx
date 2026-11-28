@@ -107,7 +107,7 @@ function Header({ now, isDemo }) {
   </header>
 }
 
-function Office({ members, setDemoStatus }) {
+function Office({ members, setDemoStatus, displayScale }) {
   const [selected, setSelected] = useState(null)
   const [debug, setDebug] = useState(false)
   const [quality, setQuality] = useState('medium')
@@ -127,7 +127,7 @@ function Office({ members, setDemoStatus }) {
 
   return <section className="office absolute inset-0" aria-label="Virtual office"
     onKeyDown={event => { if (event.key === 'Escape' && member) closeCard() }}>
-    <div className="office-canvas"><OfficeScene members={members} onSelect={selectMember} debug={debug} quality={quality} onFps={metrics ? setFps : undefined} /></div>
+    <div className="office-canvas"><OfficeScene displayScale={displayScale} members={members} onSelect={selectMember} debug={debug} quality={quality} onFps={metrics ? setFps : undefined} /></div>
     <div className="office-roster" aria-label="Team members">
       {members.map(({ id, name, status }) => {
         const [label, colour] = presence[status]
@@ -258,7 +258,7 @@ function App() {
   }, [])
 
   return <main className="stage" style={{ width, height, transform: `translate(-50%, -50%) scale(${scale})` }}>
-    <Office members={data.members} setDemoStatus={data.setDemoStatus} />
+    <Office displayScale={scale} members={data.members} setDemoStatus={data.setDemoStatus} />
     <Header now={now} isDemo={data.isDemo} />
     <Panels data={data} now={now} />
   </main>

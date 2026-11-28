@@ -17,7 +17,8 @@ def material(name, colour, roughness=.8, fabric=False):
     shader.inputs["Base Color"].default_value = (*colour, 1)
     shader.inputs["Roughness"].default_value = roughness
     if fabric:
-        shader.inputs["Sheen Weight"].default_value = .32
+        shader.inputs["Sheen Weight"].default_value = .17
+        shader.inputs["Sheen Tint"].default_value = (*colour, 1)
         shader.inputs["Sheen Roughness"].default_value = .73
     return mat
 

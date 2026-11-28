@@ -5,9 +5,9 @@ import { room } from './layout'
 import { useOfficeMaps } from './OfficeAssets'
 
 const guide = new CatmullRomCurve3([
-  new Vector3(1.02, .009, 8.58), new Vector3(.22, .009, 6.15), new Vector3(-.73, .009, 2.9),
-  new Vector3(-1.72, .009, .5), new Vector3(-1.65, .009, -1.4),
-  new Vector3(-.05, .009, -2.9), new Vector3(.96, .009, -3.35),
+  new Vector3(-2.73, .009, 8.58), new Vector3(-2.45, .009, 5.73), new Vector3(-1.67, .009, 2.9),
+  new Vector3(-2.14, .009, .5), new Vector3(-2.07, .009, -1.4),
+  new Vector3(-.05, .009, -2.9), new Vector3(2.12, .009, -3.35),
 ]).getPoints(70)
 
 function concreteTexture() {
@@ -47,11 +47,11 @@ export function Floor({ reflection }: { reflection: number }) {
   const { map = texture, normalMap, roughnessMap } = useOfficeMaps('concrete', 4, 3)
   useEffect(() => () => texture.dispose(), [texture])
   return <>
-    <mesh position={[0, 0, 2.35]} rotation-x={-Math.PI / 2}>
+    <mesh position={[0, 0, 2.35]} rotation-x={-Math.PI / 2} receiveShadow>
       <planeGeometry args={[room.width, room.depth + 5]} />
-      {reflection ? <MeshReflectorMaterial map={map} normalMap={normalMap} normalScale={[.3,.3]} roughnessMap={roughnessMap} color="#c7c1be" roughness={.47} resolution={reflection}
-        blur={[130, 68]} mixBlur={1} mixStrength={.55} mirror={.08} />
-        : <meshStandardMaterial map={map} normalMap={normalMap} normalScale={[.3,.3]} roughnessMap={roughnessMap} color="#c7c1be" roughness={.58} metalness={.07} />}
+      {reflection ? <MeshReflectorMaterial map={map} normalMap={normalMap} normalScale={[.3,.3]} roughnessMap={roughnessMap} color="#cec0b9" roughness={.39} resolution={reflection}
+        blur={[130, 68]} mixBlur={.75} mixStrength={.55} mirror={.08} />
+        : <meshStandardMaterial map={map} normalMap={normalMap} normalScale={[.3,.3]} roughnessMap={roughnessMap} color="#cec0b9" roughness={.58} metalness={.07} />}
     </mesh>
     <mesh position={[8, .011, -2.65]} rotation-x={-Math.PI / 2} scale={[2.4, 3.45, 1]}>
       <planeGeometry args={[2, 2]} />

@@ -1,26 +1,26 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { Environment, Html, Lightformer, Line, RoundedBox } from '@react-three/drei'
-import { ACESFilmicToneMapping, CanvasTexture, Color, Object3D, SRGBColorSpace, Vector3, type Group, type InstancedMesh, type MeshStandardMaterial, type PointLight, type Texture } from 'three'
+import { ACESFilmicToneMapping, BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, Object3D, SRGBColorSpace, Vector3, type Group, type InstancedMesh, type MeshStandardMaterial, type PointLight, type Texture } from 'three'
 import { Arjun } from './Arjun'
 import { BehaviorDirector, type Actor, type Member } from './BehaviorDirector'
 import { Floor } from './Floor'
 import { AssetFallback, OfficeProp, useOfficeMaps } from './OfficeAssets'
 import { presets, RenderQuality, type Quality } from './RenderQuality'
 import { paintFabric, paintMarble, paintMark, paintOak, paintSkyline, useSurface } from './Surfaces'
-import { amenities, anchors, cabins, room, seats, type Point } from './layout'
+import { amenities, anchors, cabins, deskPlanters, foregroundDesk, room, seats, type Point } from './layout'
 
 const navy = '#233448'
 const cream = '#fff5ed'
 const teal = '#168d85'
 const trim = '#142735'
-const cameraPosition: Point = [-2.85, 2.38, 9.75]
-const focus = new Vector3(-.18, .25, -4.8)
+const cameraPosition: Point = [-2.55, 1.98, 9.75]
+const focus = new Vector3(-.10, -.40, -4.8)
 
 function Box({ size, at, colour, glow, opacity = 1, map, roughness = .72, metalness = 0 }: {
   size: Point; at: Point; colour: string; glow?: string; opacity?: number; map?: Texture; roughness?: number; metalness?: number
 }) {
-  return <mesh position={at}>
+  return <mesh position={at} castShadow={opacity === 1 && !glow} receiveShadow>
     <boxGeometry args={size} />
     <meshStandardMaterial color={colour} emissive={glow} emissiveIntensity={glow ? .9 : 0}
       transparent={opacity < 1} opacity={opacity} depthWrite={opacity === 1} map={map} roughness={roughness} metalness={metalness} />
@@ -30,7 +30,7 @@ function Box({ size, at, colour, glow, opacity = 1, map, roughness = .72, metaln
 function Soft({ size, at, colour, radius = .08, map, roughness = .78 }: {
   size: Point; at: Point; colour: string; radius?: number; map?: Texture; roughness?: number
 }) {
-  return <RoundedBox args={size} position={at} radius={radius} smoothness={3}>
+  return <RoundedBox args={size} castShadow receiveShadow position={at} radius={radius} smoothness={3}>
     <meshStandardMaterial color={colour} map={map} roughness={roughness} />
   </RoundedBox>
 }
@@ -40,9 +40,20 @@ function Shade({ at, size }: { at: Point; size: [number, number] }) {
     <planeGeometry args={[2, 2]} />
     <shaderMaterial transparent depthWrite={false}
       vertexShader="varying vec2 coords; void main(){ coords = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"
-      fragmentShader="varying vec2 coords; void main(){ float fade = 1.0 - smoothstep(0.10, 0.50, length(coords - 0.5)); gl_FragColor = vec4(0.10, 0.065, 0.05, fade * 0.38); }" />
+      fragmentShader="varying vec2 coords; void main(){ float fade = 1.0 - smoothstep(0.10, 0.50, length(coords - 0.5)); gl_FragColor = vec4(0.10, 0.065, 0.05, fade * 0.48); }" />
   </mesh>
 }
+
+function leafBlade() {
+  const geometry = new BufferGeometry()
+  const points = [0, -.87, 0, -.52, -.50, -.11, -1, .03, -.39, -.67, .55, -.72,
+    0, 1, -1.4, .68, .55, -.72, 1, .03, -.39, .50, -.50, -.11, 0, .04, .43]
+  geometry.setAttribute('position', new Float32BufferAttribute(points, 3))
+  geometry.setIndex([0,1,8, 1,2,8, 2,3,8, 3,4,8, 4,5,8, 5,6,8, 6,7,8, 7,0,8])
+  geometry.computeVertexNormals()
+  return geometry
+}
+const blade = leafBlade()
 
 type Instance = { at: Point; size: Point; colour: string; rotation?: Point }
 
@@ -66,21 +77,28 @@ function Batch({ entries, shape = 'box', maps }: {
     if (mesh.current.instanceColor) mesh.current.instanceColor.needsUpdate = true
     mesh.current.computeBoundingSphere()
   }, [entries])
-  return <instancedMesh ref={mesh} args={[undefined, undefined, entries.length]}>
-    {shape === 'leaf' ? <sphereGeometry args={[1, 9, 7]} /> : <boxGeometry />}
-    <meshStandardMaterial roughness={.72} {...maps} />
+  return <instancedMesh castShadow receiveShadow ref={mesh} args={[undefined, undefined, entries.length]}>
+    {shape === 'leaf' ? <primitive object={blade} attach="geometry" dispose={null} /> : <boxGeometry />}
+    <meshStandardMaterial roughness={shape === 'leaf' ? .47 : .72} side={shape === 'leaf' ? DoubleSide : undefined} {...maps} />
   </instancedMesh>
 }
 
 function SimplePlant({ at, size = 1, pot = '#e6d8bf', trailing = false }: { at: Point; size?: number; pot?: string; trailing?: boolean }) {
-  const leaves = useMemo<Instance[]>(() => Array.from({ length: trailing ? 21 : 11 }, (_, i) => {
-    const fall = i >= 11
+  const leaves = useMemo<Instance[]>(() => Array.from({ length: trailing ? 60 : 23 }, (_, i) => {
+    const fall = i >= 23
+    const strand = (i - 23) % 5
+    const row = Math.floor((i - 23) / 5)
+    const angle = i * 2.39996
+    const spread = .15 + (i % 7) * .034
     return {
-      at: fall ? [Math.sin(i * 1.7) * .12, .54 - (i - 11) * .11, .245 + Math.sin(i) * .08]
-        : [Math.cos(i * 2.4) * .16, .58 + (i % 6) * .054, Math.sin(i * 2.4) * .18],
-      rotation: [.42 * Math.sin(i), i, .65 * Math.cos(i)],
-      size: fall ? [.09, .16, .038] : [.113, .28 + (i % 3) * .045, .045],
-      colour: ['#284e31', '#4e814d', '#699745', '#357049'][i % 4],
+      at: fall ? [(strand - 2) * .093 + Math.sin(row * 1.5 + strand) * .08,
+        .47 - row * .133, .205 + .065 * Math.cos(strand * 2 + row * .28)]
+        : [Math.cos(angle) * spread, .54 + (i % 8) * .061, Math.sin(angle) * spread],
+      rotation: fall ? [.50 + i % 3 * .17, .37 * Math.sin(i * 3), (i % 2 ? -1 : 1) * (.45 + i % 5 * .17)]
+        : [.35 + (i % 5) * .26, angle, .48 * Math.sin(i)],
+      size: fall ? [.064 + (i % 4) * .012, .096 + (i % 5) * .018, .046]
+        : [.083 + (i % 4) * .019, .155 + (i % 5) * .035, .059],
+      colour: ['#315229', '#4d6e35', '#6b8d37', '#708d3c', '#365b2d', '#4f793d'][i % 6],
     }
   }), [trailing])
   return <group position={at} scale={size}>
@@ -143,10 +161,10 @@ function Desk({ at, active, cabinet, facing, oak, mark, reducedMotion, onSelect,
   })
   return <group position={at} rotation-y={facing} onClick={event => { if (onSelect) { event.stopPropagation(); onSelect() } }}>
     <Shade at={[0, 0, .2]} size={[1.12, .91]} />
-    <Soft size={[1.78, .105, .94]} at={[0, .82, 0]} colour={cabinet ? '#f5e7cf' : cream} map={cabinet ? oak : undefined} roughness={.41} radius={.048} />
-    {[-.73, .73].map(x => <Soft key={x} size={[.075, .77, .72]} at={[x, .39, 0]} colour={cabinet ? '#534335' : '#e6ded7'} radius={.022} />)}
-    <Box size={[1.38,.17,.06]} at={[0,.67,-.34]} colour={cabinet ? '#695040' : '#b8aca1'} />
-    <group position-x={foreground ? -.26 : 0}>
+    <Soft size={[foreground ? foregroundDesk.width : 1.78, .105, .94]} at={[foreground ? foregroundDesk.offset : 0, .82, 0]} colour={cabinet ? '#f5e7cf' : cream} map={cabinet ? oak : undefined} roughness={.41} radius={.048} />
+    {[foreground ? -1.48 : -.73, .73].map(x => <Soft key={x} size={[.075, .77, .72]} at={[x, .39, 0]} colour={cabinet ? '#534335' : '#e6ded7'} radius={.022} />)}
+    <Box size={[foreground ? 2.03 : 1.38,.17,.06]} at={[foreground ? foregroundDesk.offset : 0,.67,-.34]} colour={cabinet ? '#695040' : '#b8aca1'} />
+    <group position-x={foreground ? -.56 : 0}>
       <Soft size={[.68, .40, .067]} at={[.11, 1.17, -.15]} colour="#24333e" radius={.033} roughness={.31} />
       {active && !cabinet && <mesh position={[.11, 1.174, -.185]} rotation-y={Math.PI}>
         <planeGeometry args={[.138,.16]} /><meshBasicMaterial map={mark} transparent toneMapped={false} depthWrite={false} />
@@ -171,7 +189,14 @@ function Desk({ at, active, cabinet, facing, oak, mark, reducedMotion, onSelect,
     <Soft size={[.21,.021,.16]} at={[-.42,.89,.25]} colour="#cca978" radius={.009} />
     <Box size={[.17,.007,.135]} at={[-.42,.905,.25]} colour="#ddd3be" />
     <Mug at={[.60,.925,.24]} colour={cabinet ? '#a5d1ce' : '#223e4b'} />
-    {!cabinet && <Can at={[.73,.93,-.22]} colour="#419887" />}
+    {foreground && <>
+      <Can at={[-1.22,.94,.22]} colour="#236668" />
+      <Can at={[-1.38,.94,.21]} colour="#183c42" />
+      <Soft size={[.245,.029,.18]} at={[-1.20,.892,-.12]} colour="#424e54" radius={.013} />
+      <Soft size={[.228,.025,.175]} at={[-1.20,.917,-.12]} colour="#b8a689" radius={.011} />
+      <Soft size={[.40,.73,.66]} at={[-1.29,.38,.03]} colour="#dedbd0" radius={.035} />
+    </>}
+    {!cabinet && !foreground && <Can at={[.73,.93,-.22]} colour="#419887" />}
     <Plant at={[-.66, .874, -.27]} size={.38} pot="#ede1cd" />
     {!cabinet && <Plant at={[-.70, .013, -.25]} size={.85} pot="#f3f1eb" trailing />}
   </group>
@@ -217,7 +242,7 @@ function Cabin({ x, z, oak, mark }: { x: number; z: number; oak: Texture; mark: 
 
 function Furnishings({ oak, fabric, marble }: { oak: Texture; fabric: Texture; marble: Texture }) {
   return <>
-    <mesh position={[-6.88,.013,2.81]} rotation-x={-Math.PI / 2} scale={[2.10,1.55,1]}>
+    <mesh position={[-5.88,.013,2.39]} rotation-x={-Math.PI / 2} scale={[2.24,1.66,1]}>
       <circleGeometry args={[1,52]} /><meshStandardMaterial color="#97877a" map={fabric} roughness={1} />
     </mesh>
     <OfficeProp name="teal-sectional" at={amenities.sofa} fallback={<group position={amenities.sofa} rotation-y={Math.PI}>
@@ -234,6 +259,7 @@ function Furnishings({ oak, fabric, marble }: { oak: Texture; fabric: Texture; m
           <Soft size={[.41,.42,.18]} at={[0,0,0]} colour={colour} map={fabric} radius={.08} />
         </group>)}
     </group>} />
+    <OfficeProp name="teal-sectional" at={amenities.rearSofa} size={.57} fallback={null} />
     <group position={amenities.loungeTable}>
       <Shade at={[0, 0, 0]} size={[.85, .67]} />
       <OfficeProp name="coffee_table_round_01" at={[0, 0, 0]} fallback={<>
@@ -307,9 +333,10 @@ function Furnishings({ oak, fabric, marble }: { oak: Texture; fabric: Texture; m
 function Wordmark() {
   const texture = useMemo(() => {
     const canvas = document.createElement('canvas')
-    canvas.width = 480
-    canvas.height = 160
+    canvas.width = 1440
+    canvas.height = 480
     const context = canvas.getContext('2d')!
+    context.scale(3, 3)
     context.textBaseline = 'middle'
     context.fillStyle = '#6ee4d8'
     context.font = 'italic 900 132px system-ui'
@@ -330,14 +357,14 @@ function Wordmark() {
 }
 
 function RingLights() {
-  const warm = useMemo(() => new Color().setRGB(2.6, 1.67, .95), [])
+  const warm = useMemo(() => new Color().setRGB(2.35, 1.55, .86), [])
   return <>
-    {([[2.19,3.78,3.36,1.33], [2.65,3.71,.06,1.19]] as const).map(([x,y,z,r]) =>
+    {([[2.32,3.75,2.71,1.40], [2.54,3.69,-.44,1.17]] as const).map(([x,y,z,r]) =>
       <group key={x} position={[x,y,z]}>
-        <mesh position-y={.045} rotation-x={-1.34}>
+        <mesh position-y={.045} rotation-x={-1.54}>
           <torusGeometry args={[r,.058,10,72]} /><meshStandardMaterial color="#2e343a" roughness={.35} metalness={.55} />
         </mesh>
-        <mesh rotation-x={-1.34}>
+        <mesh rotation-x={-1.54}>
           <torusGeometry args={[r,.052,10,72]} /><meshBasicMaterial color={warm} />
         </mesh>
         {[-.68,.68].map(offset => <Box key={offset} size={[.025,.65,.025]} at={[offset*r,.34,0]} colour="#3c3d3e" />)}
@@ -357,7 +384,7 @@ function Neon({ reducedMotion }: { reducedMotion: boolean }) {
     [[-.15,.14,0],[-.21,.22,0],[-.13,.31,0],[-.17,.39,0]],
     [[.09,.14,0],[.03,.22,0],[.11,.31,0],[.07,.39,0]],
   ]
-  return <group position={[2.03,2.90,-6.13]}>
+  return <group position={[3.64,2.90,-6.13]}>
     {drawing.map((points, i) => <group key={i}>
       <Line points={points} color="#ff8a2b" lineWidth={12} opacity={.15} transparent toneMapped={false} />
       <Line points={points} color="#ffe3a1" lineWidth={3.4} toneMapped={false} />
@@ -440,10 +467,14 @@ function Studio({ members, onSelect, reducedMotion, debug, quality }: {
   return <>
     <color attach="background" args={['#0d1c2b']} />
     <fog attach="fog" args={['#0d1c2b', 25, 46]} />
-    <hemisphereLight args={['#dbeaff', '#af8d6f', 1.18]} />
-    <directionalLight position={[3, 8, 5]} intensity={1.47} color="#ffdab3" />
+    <hemisphereLight args={['#ebefff', '#b58b73', 1.37]} />
+    <directionalLight position={[-3, 3.64, 7]} intensity={2.15} color="#ffe3ca" castShadow={quality === 'high'}
+      shadow-mapSize={[1024, 1024]} shadow-camera-left={-13} shadow-camera-right={13}
+      shadow-camera-top={11} shadow-camera-bottom={-11} shadow-camera-far={26} shadow-normalBias={.045} />
     <pointLight position={[-6, 3, -3]} intensity={19} distance={9} color="#ffb772" />
     <pointLight position={[4, 2.8, 1.85]} intensity={12} distance={9} color="#ffcf99" />
+    <pointLight position={[-.65, 2.31, 6.65]} intensity={8} distance={5.8} color="#ffe2c7" />
+    <pointLight position={[2.88, 2.85, 4.88]} intensity={5.7} distance={5.2} color="#a7d9ff" />
     {(quality === 'high' || quality === 'medium') && <Environment resolution={128} frames={1} environmentIntensity={.32}>
       <Lightformer form="rect" intensity={2.3} color="#cfe7ff" position={[8, 4, 2]} scale={[9, 7]} target={[0, 0, 0]} />
       <Lightformer form="rect" intensity={1.8} color="#ffc38d" position={[-6, 5, 0]} scale={[10, 5]} target={[0, 0, 0]} />
@@ -485,9 +516,9 @@ function Studio({ members, onSelect, reducedMotion, debug, quality }: {
     </group>
     {cabins.map(cabin => <Cabin key={cabin.x} {...cabin} oak={oak} mark={mark} />)}
     <Furnishings oak={oak} fabric={fabric} marble={marble} />
-    {([-9.2,-4.7,.2,5.8,9.5] as const).map((x,i) =>
-      <Plant key={x} at={[x,0,[-2.1,3.5,-2.85,-5.9,2.6][i]]}
-        size={i === 1 ? 1.38 : 1.13} pot={i > 1 ? '#f1eee6' : '#d9c7ae'} trailing={i > 1} />)}
+    {([-9.2,.2,5.8,9.5] as const).map((x,i) =>
+      <Plant key={x} at={[x,0,[-2.1,-2.85,-5.9,2.6][i]]}
+        size={i === 0 ? 1.38 : 1.13} pot={i > 1 ? '#f1eee6' : '#d9c7ae'} trailing={i > 1} />)}
     {([[-9,3.02,-.7],[-2.62,3.05,-4.9],[4.7,3.02,-4.9],[9.6,3.02,-3.2],[9.6,3.04,-.55]] as Point[]).map(at =>
       <group key={at.join(',')} position={at}>
         <Plant at={[0,0,0]} size={.67} pot="#b9ac94" trailing />
@@ -496,7 +527,7 @@ function Studio({ members, onSelect, reducedMotion, debug, quality }: {
     <Plant at={[-8.76,0,4.1]} size={1.42} />
     <Plant at={[9.17,0,3.31]} size={1.58} />
 
-    {[[-1.56, 0, -2.87], [4.67, 0, 1.50], [7.83, 0, .90]].map(([x, y, z]) =>
+    {deskPlanters.map(([x, y, z]) =>
       <group key={x} position={[x, y, z]}>
         <Shade at={[0,0,0]} size={[.57,.43]} />
         <Soft size={[.73,.56,.48]} at={[0,.28,0]} colour="#edebe3" radius={.05} />
@@ -525,7 +556,7 @@ function Studio({ members, onSelect, reducedMotion, debug, quality }: {
   </>
 }
 
-export function OfficeScene({ members, onSelect, debug = false, quality, onFps }: { members: Member[]; onSelect: (id: string) => void; debug?: boolean; quality: Quality; onFps?: (fps: number) => void }) {
+export function OfficeScene({ members, onSelect, debug = false, quality, displayScale, onFps }: { members: Member[]; onSelect: (id: string) => void; debug?: boolean; quality: Quality; displayScale: number; onFps?: (fps: number) => void }) {
   const [hidden, setHidden] = useState(false)
   const [reducedMotion, setReducedMotion] = useState(false)
   useEffect(() => {
@@ -541,10 +572,12 @@ export function OfficeScene({ members, onSelect, debug = false, quality, onFps }
       preference.removeEventListener('change', updateMotion)
     }
   }, [])
-  return <Canvas dpr={presets[quality].dpr} gl={{ toneMapping: ACESFilmicToneMapping }} resize={{ offsetSize: true }} frameloop={hidden ? 'never' : 'always'}
+  const pixelRatio = window.devicePixelRatio * displayScale
+  const dpr = quality === 'high' ? Math.max(1, Math.min(presets.high.dpr, pixelRatio)) : presets[quality].dpr
+  return <Canvas dpr={dpr} shadows={quality === 'high'} gl={{ toneMapping: ACESFilmicToneMapping }} resize={{ offsetSize: true }} frameloop={hidden ? 'never' : 'always'}
     camera={{ position: cameraPosition, fov: 55, near: .1, far: 70 }}
     fallback={<p className="office-fallback">The 3D office needs WebGL. You can still use the team controls.</p>}>
     <Studio members={members} onSelect={onSelect} reducedMotion={reducedMotion} debug={debug} quality={quality} />
-    <RenderQuality quality={quality} onFps={onFps} />
+    <RenderQuality quality={quality} dpr={dpr} onFps={onFps} />
   </Canvas>
 }

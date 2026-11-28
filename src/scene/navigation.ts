@@ -1,4 +1,4 @@
-import { amenities, cabins, room, seats, type Point } from './layout'
+import { amenities, cabins, deskPlanters, foregroundDesk, room, seats, type Point } from './layout'
 
 const step = .25
 const radius = .34
@@ -7,7 +7,9 @@ const depth = Math.floor(room.depth / step) + 1
 
 // Footprints mirror the visible furniture. The front wall of each cabin leaves its door open.
 const fixtures = [
-  ...seats.map(({ desk: [x, , z] }) => [x, z, .89, .47]),
+  ...seats.map(({ id, desk: [x, , z] }) => id === 'arjun'
+    ? [x - foregroundDesk.offset, z, foregroundDesk.width / 2, .47]
+    : [x, z, .89, .47]),
   ...cabins.flatMap(({ x, z }) => [
     [x - 1.79, z, .045, 1.50], [x + 1.79, z, .045, 1.50],
     [x - .56, z + 1.48, 1.21, .035],
@@ -15,11 +17,11 @@ const fixtures = [
   ]),
   ...([
     ['coffee', 1.48, .43], ['fridge', .40, .37], ['sofa', 1.65, .59],
-    ['loungeTable', .74, .74], ['beanBag', .52, .50], ['meeting', 1.34, .62],
+    ['rearSofa', .94, .34], ['loungeTable', .74, .74], ['beanBag', .52, .50], ['meeting', 1.34, .62],
   ] as const).map(([name, halfX, halfZ]) => [amenities[name][0], amenities[name][2], halfX, halfZ]),
-  [-1.56, -2.87, .37, .24], [4.67, 1.50, .37, .24], [7.83, .90, .37, .24],
-  [-7.63, 2.03, .44, .54], [-8.76, 4.1, .32, .32], [9.17, 3.31, .32, .32],
-  ...([-9.2, -4.7, .2, 5.8, 9.5].map((x, i) => [x, [-2.1, 3.5, -2.85, -5.9, 2.6][i], .25, .25])),
+  ...deskPlanters.map(([x, , z]) => [x, z, .37, .24]),
+  [-6.70, 1.83, .44, .54], [-8.76, 4.1, .32, .32], [9.17, 3.31, .32, .32],
+  ...([-9.2, .2, 5.8, 9.5].map((x, i) => [x, [-2.1, -2.85, -5.9, 2.6][i], .25, .25])),
 ]
 
 function isClear(x: number, z: number, people: Point[], chairs: Point[]) {

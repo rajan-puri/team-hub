@@ -103,29 +103,56 @@ export const paintSkyline: Paint = (ctx, w, h) => {
     ctx.fillRect(x - 130, y - 130, 260, 260)
   }
   for (let layer = 0; layer < 3; layer++) {
-    let x = -18 + layer * 15
+    let x = -18 + layer * 21
     while (x < w) {
-      const bw = 17 + random() * 60
-      const height = 18 + random() * (layer === 2 ? 235 : 151)
-      const y = h * (.76 + layer * .046) - height
-      ctx.fillStyle = ['#b8d4e3', '#8fabc1', '#6f8ba4'][layer]
-      ctx.fillRect(x, y, bw, height)
-      ctx.fillStyle = ['#9ebed5', '#7198b7', '#557b99'][layer]
-      ctx.fillRect(x + bw * .72, y + 4, bw * .28, height)
-      if (layer > 0) for (let gy = y + 10; gy < y + height - 5; gy += 14) {
-        for (let gx = x + 4; gx < x + bw - 5; gx += 8) {
-          ctx.fillStyle = random() > .20 ? '#d5eeff65' : '#314c6960'
-          ctx.fillRect(gx, gy, 3, 6)
+      const width = 18 + random() * (layer === 2 ? 82 : 60)
+      const height = 40 + random() ** .80 * (layer === 2 ? 360 : 220)
+      const base = h * (.68 + layer * .078)
+      const y = base - height
+      const face = ctx.createLinearGradient(x, y, x, base)
+      face.addColorStop(0, ['#b2cfeb', '#80a8d1', '#557eaf'][layer])
+      face.addColorStop(1, ['#a6c8e1', '#7094bf', '#83a9c8'][layer])
+      ctx.fillStyle = face
+      ctx.fillRect(x, y, width, height)
+      ctx.fillStyle = ['#8eb4d5', '#608aaf', '#345e88'][layer]
+      ctx.fillRect(x + width * .79, y + width * .075, width * .21, height)
+      ctx.fillStyle = ['#dae9f5', '#adc9e5', '#92b3d8'][layer]
+      ctx.fillRect(x, y, width * .79, 3)
+      if (layer && random() < .42) ctx.fillRect(x + width * .16, y - 8, width * .47, 8)
+      if (layer > 0) for (let row = y + 10; row < base - 5; row += 13) {
+        ctx.fillStyle = '#d0eaff55'
+        ctx.fillRect(x + 3, row + 7, width * .77, 1)
+        for (let column = x + 4; column < x + width * .76 - 2; column += 8) {
+          ctx.fillStyle = random() > .55 ? '#d9efffb0' : '#32547279'
+          ctx.fillRect(column, row, 4, 6)
         }
       }
-      x += bw + 3 + random() * 11
+      x += width + 6 + random() * 18
     }
   }
-  for (let i = 0; i < 180; i++) {
-    const x = random() * w, y = h * .87 + random() * h * .15
-    ctx.fillStyle = ['#668d62', '#3c714f', '#215b48', '#81a567', '#487a58'][i % 5]
+
+  const hills = ctx.createLinearGradient(0, h * .77, 0, h)
+  hills.addColorStop(0, '#92b5ae')
+  hills.addColorStop(1, '#567c4e')
+  ctx.fillStyle = hills
+  ctx.beginPath()
+  ctx.moveTo(0, h)
+  for (let x = 0; x <= w; x += 8) {
+    ctx.lineTo(x, h * (.80 + Math.sin(x / 149) * .018 + Math.sin(x / 61) * .009))
+  }
+  ctx.lineTo(w, h)
+  ctx.fill()
+  for (let i = 0; i < 410; i++) {
+    const x = random() * w
+    const y = h * (.791 + (i / 410) ** 1.48 * .238)
+    const size = 5 + random() * (i / 11 + 7)
+    const canopy = ctx.createRadialGradient(x - size * .29, y - size * .43, 1, x, y, size)
+    canopy.addColorStop(0, ['#a9bd79', '#86ab6c', '#a1b88a'][i % 3])
+    canopy.addColorStop(.58, ['#69945c', '#5a895a', '#79a36b'][i % 3])
+    canopy.addColorStop(1, ['#44734c', '#3c694a', '#4a7952'][i % 3])
+    ctx.fillStyle = canopy
     ctx.beginPath()
-    ctx.ellipse(x, y, 5 + random() * 35, 5 + random() * 23, 0, 0, Math.PI * 2)
+    ctx.ellipse(x, y, size * (1 + random() * .37), size * (.68 + random() * .30), 0, 0, Math.PI * 2)
     ctx.fill()
   }
 }

@@ -1,6 +1,18 @@
 # Team Pulse environment comparison
 
-## Live 3D pilot
+## Foreground and sharpness pass
+
+[High preset in Chrome at 1920 × 1080](foreground-high.webp)
+
+Arjun’s workstation is 3.03 room units nearer the entrance, with a wider desktop and an offset monitor that leaves his face clear. The lower camera keeps both cabins in frame and makes the desk and lounge read as foreground elements. The lounge is fully visible and the meeting table is behind the workstation rows. The room has a second teal sofa below the brand wall, denser trailing foliage, and a more layered skyline.
+
+High now renders without depth-of-field blur or the screen-space smoothing pass. Chrome reported a 1920 × 1080 backing buffer at 1× and 3840 × 2160 at 2×. The 1× headless High sample showed 28 fps. Television performance remains unverified.
+
+Chrome showed Arjun reaching the pantry and meeting table, returning to work, going offline, celebrating, switching to the overdue animation and raising his hand. The browser-loaded navigation check reached all 42 expected member and status combinations after the furniture moves.
+
+Compared with the supplied illustration, Arjun is now a foreground subject. The live scene still has a wider aisle, simpler glass reflections, foliage and cabinetry, and one character. The reference has more detailed facial and fabric shading and denser lighting around the cabins and workstations.
+
+## First live 3D pilot
 
 [Chrome capture at 1920 × 1080](3d-pilot.webp)
 
@@ -22,7 +34,7 @@ These 1920 × 1080 exports crop the 16:9 dashboard from Chrome captures. The com
 | [Furnished office](furnished.webp) | [Office reference](reference-office.webp) | The room gained books, fabric, marble, pantry props, planters and a blue skyline. The rings still read as thin bars at this camera angle, and the floor edge still showed. |
 | [Final High preset](final.webp) | [Office reference](reference-office.webp) | The visible floor now continues behind the four cards, the rings read as circles, and the windows and pantry have distinct cool and warm light. Remaining differences are listed below. |
 
-## Final differences
+## Differences in the previous environment pass
 
 - The scene uses a wider, more frontal view. The sofa shows more of its back, the coffee table is partly obscured, and the six-seat meeting table remains visible in the open space between the lounge and the cabins.
 - The cabins have fewer shelves and simpler books and trim. Glass has restrained reflections and tint. It does not reproduce the graded reflections and detail of the reference.

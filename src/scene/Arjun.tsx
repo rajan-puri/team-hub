@@ -32,12 +32,13 @@ export function Arjun({ actor, onSelect, reducedMotion }: {
     model.updateMatrixWorld(true)
     const box = new Box3().setFromObject(model)
     const centre = box.getCenter(new Vector3())
-    const scale = 1.82 / (box.max.y - box.min.y)
+    const scale = 1.96 / (box.max.y - box.min.y)
     const joints = new Map<string, { bone: Bone; bind: Quaternion; x: Vector3; y: Vector3; z: Vector3; side: number }>()
     const face: Mesh[] = []
     const surfaces = new Set<import('three').Material>()
     model.traverse(object => {
       if (object instanceof Bone) {
+        if (object.name === 'Head') object.scale.multiplyScalar(1.13)
         const inverse = object.getWorldQuaternion(new Quaternion()).invert()
         const name = object.name.toLowerCase().replace(/^.*[:|]|mixamorig\d*|[^a-z]/g, '')
         joints.set(name, { bone: object, bind: object.quaternion.clone(),
@@ -45,6 +46,8 @@ export function Arjun({ actor, onSelect, reducedMotion }: {
           z: zAxis.clone().applyQuaternion(inverse), side: Math.sign(object.getWorldPosition(new Vector3()).x - centre.x) || 1 })
       }
       if (object instanceof Mesh) {
+        object.castShadow = true
+        object.receiveShadow = true
         object.material = Array.isArray(object.material) ? object.material.map(mat => mat.clone()) : object.material.clone()
         for (const material of Array.isArray(object.material) ? object.material : [object.material]) surfaces.add(material)
         if (object.morphTargetDictionary) face.push(object)
@@ -77,7 +80,7 @@ export function Arjun({ actor, onSelect, reducedMotion }: {
     const sipping = action === 'coffee' || action === 'energy'
     const blend = 1 - Math.exp(-delta * 15)
     const bounce = .035 * Math.abs(step)
-    posture.current.position.y = -.43 * seat + bounce + (action === 'celebrate' ? .027 * Math.max(0, gesture) : 0)
+    posture.current.position.y = -.48 * seat + bounce + (action === 'celebrate' ? .027 * Math.max(0, gesture) : 0)
 
     function pose(name: string, pitch = 0, yaw = 0, roll = 0) {
       const joint = rig.joints.get(name)
@@ -90,7 +93,7 @@ export function Arjun({ actor, onSelect, reducedMotion }: {
     }
 
     pose('spine', typing ? .07 : .02 * seat, step * .06)
-    pose('head', action === 'thinking' ? -.13 : action === 'phone' ? .23 : typing ? .12 : 0,
+    pose('head', action === 'thinking' ? -.13 : action === 'phone' ? .23 : typing ? .055 : 0,
       action === 'help' ? -.25 : atDesk ? -.15 : .04 * step)
     for (const prefix of ['left', 'right']) {
       const arm = rig.joints.get(`${prefix}arm`)

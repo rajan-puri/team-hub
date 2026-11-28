@@ -24,7 +24,7 @@ The live office uses Three.js geometry, local GLB props and local PBR texture ma
 
 The [Blender export script](artwork/3d/export-office.py) rebuilds the props from the original Poly Haven glTF downloads and its authored sofa. Rounded meshes and generated material maps provide local fallbacks if the GLB props or PBR textures fail to load.
 
-High enables a blurred floor reflection, bloom and mild depth of field. Medium and Low use the same materials with lighter render settings. TV-safe further reduces pixel density and limits scene drawing to about 30 frames a second. The visible renderer reports its frame rate in three-second windows when `?metrics=1` is present.
+High uses native stage resolution, scales up to a 2× backing buffer on high-density displays and adds floor reflections, restrained bloom and directional shadows. Medium renders at native stage resolution with lighter lighting settings. Low reduces render resolution. TV-safe further reduces pixel density and limits scene drawing to about 30 frames a second. The visible renderer reports its frame rate in three-second windows when `?metrics=1` is present.
 
 ## PhotoCraft artwork exports
 
