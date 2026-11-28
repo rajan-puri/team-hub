@@ -1,5 +1,13 @@
 # Team Pulse environment comparison
 
+## Pantry and workstation fixtures
+
+[Chrome capture at 1920 × 1080](pantry-and-workstation.webp)
+
+The pantry has a stainless espresso machine with an open brew chamber and grate, a lit drinks cooler with glass and inset shelving, a marble backsplash and a built-in seat by the slat wall. The workstation tops use thinner laminate with an oak edge and steel legs. Screens have slimmer housings, recessed vents and separate stands. The white desk planters reuse the detailed potted foliage mesh.
+
+Chrome loaded all five new fixture GLBs. The camera, Arjun’s rig, navigation footprints and interactive anchors follow the previous pass. Medium reported 22 fps in the headless Chrome sample.
+
 ## Typing and workspace pass
 
 [Chrome capture at 1920 × 1080](typing-and-workstations.webp)

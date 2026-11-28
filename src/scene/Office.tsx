@@ -161,13 +161,20 @@ function Desk({ at, active, cabinet, facing, oak, mark, reducedMotion, onSelect,
   })
   return <group position={at} rotation-y={facing} onClick={event => { if (onSelect) { event.stopPropagation(); onSelect() } }}>
     <Shade at={[0, 0, .2]} size={[1.12, .91]} />
-    <Soft size={[foreground ? foregroundDesk.width : 1.78, .105, .94]} at={[foreground ? foregroundDesk.offset : 0, .82, 0]} colour={cabinet ? '#f5e7cf' : cream} map={cabinet ? oak : undefined} roughness={.41} radius={.048} />
-    {[foreground ? -1.48 : -.73, .73].map(x => <Soft key={x} size={[.075, .77, .72]} at={[x, .39, 0]} colour={cabinet ? '#534335' : '#e6ded7'} radius={.022} />)}
-    <Box size={[foreground ? 2.03 : 1.38,.17,.06]} at={[foreground ? foregroundDesk.offset : 0,.67,-.34]} colour={cabinet ? '#695040' : '#b8aca1'} />
+    <OfficeProp name={foreground ? 'lead-desk' : 'studio-desk'} at={[0,0,0]} enabled={!cabinet} fallback={<>
+      <Soft size={[foreground ? foregroundDesk.width : 1.78,.105,.94]}
+        at={[foreground ? foregroundDesk.offset : 0,.82,0]} colour={cabinet ? '#f5e7cf' : cream} map={cabinet ? oak : undefined} radius={.035} />
+      {[foreground ? -1.48 : -.73, .73].map(x => <Soft key={x} size={[.075,.77,.72]}
+        at={[x,.39,0]} colour={cabinet ? '#534335' : '#e6ded7'} radius={.022} />)}
+    </>} />
     <group position-x={foreground ? -.56 : 0}>
-      <Soft size={[.68, .40, .067]} at={[.11, 1.17, -.15]} colour="#24333e" radius={.033} roughness={.31} />
-      {active && !cabinet && <mesh position={[.11, 1.174, -.185]} rotation-y={Math.PI}>
-        <planeGeometry args={[.138,.16]} /><meshBasicMaterial map={mark} transparent toneMapped={false} depthWrite={false} />
+      <OfficeProp name="studio-monitor" at={[0,0,0]} fallback={<>
+        <Soft size={[.68,.40,.067]} at={[.11,1.17,-.15]} colour="#24333e" radius={.033} />
+        <Soft size={[.092,.19,.07]} at={[.11,.94,-.15]} colour="#3a4651" radius={.02} />
+        <Soft size={[.25,.026,.15]} at={[.11,.888,-.11]} colour="#414c55" radius={.012} />
+      </>} />
+      {active && !cabinet && <mesh position={[.11, 1.174, -.200]} rotation-y={Math.PI}>
+        <planeGeometry args={[.118,.136]} /><meshBasicMaterial map={mark} transparent toneMapped={false} depthWrite={false} />
       </mesh>}
       <mesh position={[.11,1.17,-.114]}>
         <planeGeometry args={[.592,.318]} />
@@ -177,8 +184,6 @@ function Desk({ at, active, cabinet, facing, oak, mark, reducedMotion, onSelect,
         <planeGeometry args={[.200,.224]} />
         <meshBasicMaterial map={mark} toneMapped={false} transparent depthWrite={false} />
       </mesh>}
-      <Soft size={[.092, .19, .070]} at={[.11, .94, -.15]} colour="#3a4651" radius={.022} />
-      <Soft size={[.25,.026,.15]} at={[.11,.888,-.11]} colour="#414c55" radius={.012} />
     </group>
     <Soft size={[.39, .027, .14]} at={[.12, .887, .22]} colour="#303c48" radius={.012} />
     <Batch entries={Array.from({length: 24}, (_, i) => ({
@@ -198,7 +203,6 @@ function Desk({ at, active, cabinet, facing, oak, mark, reducedMotion, onSelect,
     </>}
     {!cabinet && !foreground && <Can at={[.73,.93,-.22]} colour="#419887" />}
     <Plant at={[-.66, .874, -.27]} size={.38} pot="#ede1cd" />
-    {!cabinet && <Plant at={[-.70, .013, -.25]} size={.85} pot="#f3f1eb" trailing />}
   </group>
 }
 
@@ -259,7 +263,13 @@ function Furnishings({ oak, fabric, marble }: { oak: Texture; fabric: Texture; m
           <Soft size={[.41,.42,.18]} at={[0,0,0]} colour={colour} map={fabric} radius={.08} />
         </group>)}
     </group>} />
-    <OfficeProp name="teal-sectional" at={amenities.rearSofa} size={.57} fallback={null} />
+    <group position={amenities.rearSofa}>
+      <Soft size={[1.86,.40,.66]} at={[0,.20,0]} colour="#a68255" map={oak} radius={.034} />
+      <Soft size={[1.82,.10,.66]} at={[0,.445,.006]} colour="#206260" map={fabric} radius={.040} />
+      <Soft size={[1.80,.36,.138]} at={[0,.651,-.258]} colour="#235a56" map={fabric} radius={.052} />
+      <Soft size={[.32,.33,.134]} at={[-.61,.661,-.137]} colour="#d6bb97" map={fabric} radius={.057} />
+      <Soft size={[.30,.30,.136]} at={[.54,.653,-.141]} colour="#bca184" map={fabric} radius={.053} />
+    </group>
     <group position={amenities.loungeTable}>
       <Shade at={[0, 0, 0]} size={[.85, .67]} />
       <OfficeProp name="coffee_table_round_01" at={[0, 0, 0]} fallback={<>
@@ -275,22 +285,19 @@ function Furnishings({ oak, fabric, marble }: { oak: Texture; fabric: Texture; m
       <sphereGeometry args={[1, 22, 12]} /><meshStandardMaterial color="#5a6070" map={fabric} roughness={.98} />
     </mesh>
     <group position={amenities.coffee}>
-      <Soft size={[2.94,1.08,.09]} at={[0,1.49,-.60]} colour="#b7a28e" radius={.025} roughness={.42} />
+      <Soft size={[2.94,1.08,.09]} at={[0,1.49,-.58]} colour="#c6af92" map={marble} radius={.025} roughness={.38} />
+      <Box size={[2.65,.063,.56]} at={[0,.036,.03]} colour="#392a22" />
       <Box size={[2.84,.018,.032]} at={[0,2.03,-.519]} colour="#ffe6c7" glow="#ffc18e" />
       <Soft size={[2.85, .89, .79]} at={[0, .45, 0]} colour="#cfaa81" map={oak} />
       <Soft size={[2.95, .11, .86]} at={[0, .91, 0]} colour="#faf1df" map={marble} roughness={.34} radius={.045} />
       {[-.95, 0, .95].map(x => <group key={x}>
-        <Box size={[.86, .72, .034]} at={[x, .46, .407]} colour="#cdac84" map={oak} />
+        <Box size={[.887, .72, .034]} at={[x, .46, .407]} colour="#d7b18a" map={oak} />
         <Box size={[.24, .034, .034]} at={[x, .72, .436]} colour="#d7b27c" />
       </group>)}
-      <group position-x={.64}>
-        <Soft size={[.88, .52, .48]} at={[0, 1.23, -.12]} colour="#26313d" radius={.05} />
-        <Box size={[.64, .19, .022]} at={[0, 1.34, .13]} colour="#9aaab1" />
-        <Box size={[.31, .077, .027]} at={[-.07, 1.352, .147]} colour="#64cbd0" glow="#329ab4" />
-        <Soft size={[.73, .037, .32]} at={[0, .99, .18]} colour="#26313d" radius={.015} />
-        <Box size={[.21, .06, .11]} at={[-.04, 1.18, .19]} colour="#354a51" />
-        <Soft size={[.14, .15, .13]} at={[-.04, 1.07, .23]} colour={cream} radius={.032} />
-      </group>
+      <OfficeProp name="espresso-machine" at={[.66,.969,-.088]} fallback={
+        <Soft size={[.83,.47,.48]} at={[.66,1.204,-.088]} colour="#50595e" radius={.041} />
+      } />
+      <Mug at={[.81,1.110,.004]} colour="#e9ddca" />
       <Soft size={[.45,.020,.26]} at={[-.42,.976,.09]} colour="#a38364" radius={.010} />
       <Mug at={[-.31,1.04,.09]} colour="#efe4d1" />
       <Mug at={[-.51,1.04,.09]} colour="#d1dfd1" />
@@ -308,18 +315,9 @@ function Furnishings({ oak, fabric, marble }: { oak: Texture; fabric: Texture; m
       </group>)}
       <pointLight position={[0, 1.64, .52]} intensity={2.5} distance={3.5} color="#ffd9a3" />
     </group>
-    <group position={amenities.fridge}>
-      <Soft size={[.79, 1.57, .73]} at={[0, .80, 0]} colour="#213d4b" radius={.075} />
-      <Box size={[.65, 1.19, .031]} at={[0, .77, .36]} colour="#355e75" glow="#1e495f" />
-      {[.38, .65, .92, 1.19].map((y, row) => <group key={y}>
-        <Box size={[.65, .024, .052]} at={[0, y, .381]} colour="#7bcbd2" />
-        {[-.22, -.075, .075, .22].map((x, index) => <mesh key={x} position={[x, y + .085, .397]}>
-          <cylinderGeometry args={[.042, .042, .14, 9]} />
-          <meshStandardMaterial color={['#edb351', '#39c3ab', '#d96656', '#8c91e9'][(row + index) % 4]} metalness={.23} roughness={.35} />
-        </mesh>)}
-      </group>)}
-      <Box size={[.04, .40, .05]} at={[.32, .81, .43]} colour="#a6d8d8" />
-    </group>
+    <OfficeProp name="glass-cooler" at={amenities.fridge} fallback={
+      <Soft size={[.79,1.57,.73]} at={[amenities.fridge[0],.80,amenities.fridge[2]]} colour="#263f49" radius={.05} />
+    } />
     <group position={amenities.meeting}>
       <Soft size={[3.95, .02, 2.95]} at={[0, .01, 0]} colour="#345254" radius={.008} />
       <Shade at={[0, 0, .1]} size={[1.7, 1.1]} />
@@ -534,7 +532,9 @@ function Studio({ members, onSelect, reducedMotion, debug, quality }: {
         <Shade at={[0,0,0]} size={[.57,.43]} />
         <Soft size={[.73,.56,.48]} at={[0,.28,0]} colour="#edebe3" radius={.05} />
         <Box size={[.63,.02,.39]} at={[0,.567,0]} colour="#4b4537" />
-        <Plant at={[0,.56,0]} size={.63} pot="#e7e1d4" trailing />
+        <OfficeProp name="potted_plant_01" at={[0,.22,0]} size={.76} foliageOnly fallback={
+          <Plant at={[0,.56,0]} size={.63} pot="#e7e1d4" trailing />
+        } />
       </group>)}
     <RingLights />
     <Wordmark />

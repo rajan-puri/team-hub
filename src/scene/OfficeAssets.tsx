@@ -1,6 +1,6 @@
 import { Component, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useGLTF } from '@react-three/drei'
-import { RepeatWrapping, SRGBColorSpace, TextureLoader, type Texture } from 'three'
+import { RepeatWrapping, SRGBColorSpace, TextureLoader, Mesh, type Texture } from 'three'
 import type { Point } from './layout'
 
 const root = `${import.meta.env.BASE_URL}assets/`
@@ -11,18 +11,28 @@ export class AssetFallback extends Component<{ children: ReactNode; fallback: Re
   render() { return this.state.failed ? this.props.fallback : this.props.children }
 }
 
-function Model({ name }: { name: string }) {
+function Model({ name, foliageOnly }: { name: string; foliageOnly?: boolean }) {
   const { scene } = useGLTF(`${root}models/${name}.glb`, `${root}decoders/draco/`)
-  const model = useMemo(() => scene.clone(true), [scene])
+  const model = useMemo(() => {
+    const object = scene.clone(true)
+    object.traverse(node => {
+      if (!(node instanceof Mesh)) return
+      if (foliageOnly && /pot$|pebbles/i.test(node.name)) node.visible = false
+      node.castShadow = node.visible && !/glazing|glass/i.test(node.name)
+      node.receiveShadow = true
+    })
+    return object
+  }, [scene, foliageOnly])
   return <primitive object={model} />
 }
 
-export function OfficeProp({ name, at, size = 1, rotation = 0, fallback }: {
-  name: string; at: Point; size?: number; rotation?: number; fallback: ReactNode
+export function OfficeProp({ name, at, size = 1, rotation = 0, fallback, foliageOnly, enabled = true }: {
+  name: string; at: Point; size?: number; rotation?: number; fallback: ReactNode; foliageOnly?: boolean; enabled?: boolean
 }) {
+  if (!enabled) return fallback
   return <AssetFallback fallback={fallback}>
     <Suspense fallback={fallback}>
-      <group position={at} scale={size} rotation-y={rotation}><Model name={name} /></group>
+      <group position={at} scale={size} rotation-y={rotation}><Model name={name} foliageOnly={foliageOnly} /></group>
     </Suspense>
   </AssetFallback>
 }
