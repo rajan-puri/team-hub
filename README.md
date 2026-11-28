@@ -1,22 +1,23 @@
-# Team Hub
+# Team Pulse
 
-Savvy Signature's Team Pulse: a TV dashboard combining a 2.5D virtual office with team availability, task progress, active projects and upcoming deadlines.
+Savvy Signature’s virtual office TV dashboard. The React, Vite and Tailwind app scales a fixed 1920 × 1080 stage to fit the display.
 
-## Project status
+## Run locally
 
-Repository preparation only. No application, database, authentication or deployment has been implemented yet.
+Use Node.js 20.19+ on the Node 20 release line or Node.js 22.12+.
 
-The supplied implementation blueprint is the starting reference. Its proposed stack is Next.js, React, TypeScript, Tailwind CSS, Prisma and PostgreSQL, with GSAP and either Rive or transparent video assets for animation. Versions and dependencies must be selected when implementation begins.
+```sh
+npm ci
+npm run dev
+```
 
-## Implementation order
+Open the local address printed by Vite. Use the fullscreen button for the TV view. Select a desk to open its member card and try a different status. Demo changes reset when you reload the page.
 
-1. Establish the source of users, tasks and projects, presence rules, dashboard calculations and TV access requirements.
-2. Build the TV layout with clearly labelled demonstration data and static employee placeholders.
-3. Connect the agreed data source and implement stale-data and connectivity states.
-4. Add the office background, foreground cutouts and character animations.
-5. Prepare kiosk deployment and device recovery for the selected TV hardware.
+The dashboard uses fictional team data from [src/demo.json](src/demo.json). [useTeamPulse](src/useTeamPulse.js) is the single entry point for replacing the demo source with Supabase Realtime. Deadline examples start from the day the demo loads. The clock and countdowns use India Standard Time. Current temperature for Gurugram comes from [Open-Meteo](https://open-meteo.com/en/docs).
 
-See [the scope notes](docs/implementation-scope.md) for the unresolved requirements.
+The 4K office background is adapted from the supplied empty-office image. Transparent character PNGs live in `public/office/` and use the `<member-id>-<status>.png` naming convention. [Desk positions](src/office.js) are percentages of the stage. Offline members use the empty desks in the background.
+
+See [the scope notes](docs/implementation-scope.md) for live integration and kiosk requirements still to resolve.
 
 ## Git workflow
 

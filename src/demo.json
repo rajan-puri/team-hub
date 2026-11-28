@@ -1,0 +1,21 @@
+{
+  "members": [
+    { "id": "arjun", "name": "Arjun Mehta", "role": "Creative Director", "status": "working" },
+    { "id": "meera", "name": "Meera Shah", "role": "Brand Designer", "status": "working" },
+    { "id": "kabir", "name": "Kabir Rao", "role": "Web Developer", "status": "working" },
+    { "id": "ananya", "name": "Ananya Singh", "role": "Content Strategist", "status": "break" },
+    { "id": "rohan", "name": "Rohan Verma", "role": "Account Manager", "status": "offline" },
+    { "id": "dev", "name": "Dev Kapoor", "role": "Director", "status": "meeting" }
+  ],
+  "tasks": { "completed": 54, "inProgress": 18, "review": 6, "overdue": 2 },
+  "projects": [
+    { "name": "Website Revamp", "progress": 75 },
+    { "name": "Brand Campaign", "progress": 60 },
+    { "name": "Social Media", "progress": 40 }
+  ],
+  "deadlines": [
+    { "title": "Client Website Launch", "daysFromStart": 2 },
+    { "title": "Brand Guidelines v2", "daysFromStart": 3 },
+    { "title": "Monthly Report", "daysFromStart": 6 }
+  ]
+}
