@@ -5,13 +5,13 @@ export const cabins = [{ x: -7.7, z: -4.25 }, { x: -3.7, z: -4.25 }]
 export const seats: { id: string; desk: Point; label: string; cabinet: boolean; facing: number }[] = [
   { id: 'dev', desk: [-7.7, 0, -4.6], label: 'Director cabin', cabinet: true, facing: 0 },
   { id: 'kabir', desk: [-3.7, 0, -4.6], label: 'Creative cabin', cabinet: true, facing: 0 },
-  { id: 'meera', desk: [3.39, 0, 2.18], label: 'Brand desk', cabinet: false, facing: Math.PI },
+  { id: 'meera', desk: [2.92, 0, 3.05], label: 'Brand desk', cabinet: false, facing: Math.PI },
   { id: 'arjun', desk: [.71, 0, 5.73], label: 'Creative desk', cabinet: false, facing: Math.PI },
-  { id: 'ananya', desk: [5.85, 0, -2.2], label: 'Content desk', cabinet: false, facing: Math.PI },
-  { id: 'rohan', desk: [6.83, 0, .48], label: 'Accounts desk', cabinet: false, facing: Math.PI },
+  { id: 'ananya', desk: [5.05, 0, -.96], label: 'Content desk', cabinet: false, facing: Math.PI },
+  { id: 'rohan', desk: [5.52, 0, 1.62], label: 'Accounts desk', cabinet: false, facing: Math.PI },
 ]
 export const foregroundDesk = { width: 2.60, offset: -.36 }
-export const deskPlanters: Point[] = [[-1.56, 0, -2.87], [2.77, 0, 5.92], [1.71, 0, 2.39], [7.92, 0, .90]]
+export const deskPlanters: Point[] = [[2.77, 0, 5.92], [1.45, 0, 3.02], [6.65, 0, 1.80]]
 
 export const amenities: Record<string, Point> = {
   coffee: [2.28, 0, -4.95],

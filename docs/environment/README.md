@@ -1,5 +1,11 @@
 # Team Pulse environment comparison
 
+## Typing and workspace pass
+
+[Chrome capture at 1920 × 1080](typing-and-workstations.webp)
+
+Arjun is larger in the foreground view. The keyboard pose holds both wrists above the keys with palms facing down. Four Blender morph targets alternate flexion across the fingertips, with a faster cadence for the overdue action. The three desks behind him sit closer together. The pantry has a lit backsplash, a tray for cups, and a clear floor in front of the coffee machine and fridge.
+
 ## Foreground and sharpness pass
 
 [High preset in Chrome at 1920 × 1080](foreground-high.webp)

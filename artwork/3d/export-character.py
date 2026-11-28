@@ -1,9 +1,10 @@
-"""Add facial targets to the skinned Arjun model and export a browser-ready GLB."""
+"""Add facial and fingertip targets to the skinned Arjun model and export a browser-ready GLB."""
 import math
 import sys
 from pathlib import Path
 
 import bpy
+from mathutils import Vector
 
 source, destination = map(Path, sys.argv[sys.argv.index("--") + 1:])
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -51,6 +52,43 @@ for obj in meshes:
             shifted.z += height * offset
             key.data[index].co = inverse @ shifted
 
+# Axes measured on the source mesh around each wrist, in Blender coordinates.
+hands = {
+    "Left": ((.093, -.076, -.182), (.899, -.157, .408)),
+    "Right": ((-.088, -.074, -.186), (-.867, -.238, .437)),
+}
+armature = next(obj for obj in bpy.context.scene.objects if obj.type == "ARMATURE")
+for obj in meshes:
+    for side, (tip, dorsal) in hands.items():
+        group = obj.vertex_groups.get(side + "Hand")
+        if group is None:
+            continue
+        if not obj.data.shape_keys:
+            obj.shape_key_add(name="Basis")
+        wrist = armature.matrix_world @ armature.data.bones[side + "Hand"].head_local
+        forward = Vector(tip).normalized()
+        back = Vector(dorsal)
+        back = (back - forward * back.dot(forward)).normalized()
+        across = back.cross(forward)
+        matrix = obj.matrix_world
+        inverse = matrix.inverted()
+        reach = Vector(tip).length
+        for index, lane in enumerate((-.018, .018), start=1):
+            tap = obj.shape_key_add(name=f"{side}Tap{index}", from_mix=False)
+            for vertex in obj.data.vertices:
+                weight = next((g.weight for g in vertex.groups if g.group == group.index), 0)
+                if weight < .55:
+                    continue
+                point = matrix @ vertex.co
+                relative = point - wrist
+                length = relative.dot(forward)
+                if length < reach * .63:
+                    continue
+                ramp = min(1, (length - reach * .63) / (reach * .36))
+                bend = .033 * ramp * ramp * gaussian(relative.dot(across), lane, .023)
+                if bend > .0001:
+                    tap.data[vertex.index].co = inverse @ (point - back * bend - forward * bend * .16)
+
 for image in bpy.data.images:
     if max(image.size) > 1536 and min(image.size) > 0:
         ratio = 1536 / max(image.size)
@@ -59,5 +97,5 @@ for image in bpy.data.images:
 bpy.ops.export_scene.gltf(
     filepath=str(destination), export_format="GLB", export_image_format="JPEG",
     export_jpeg_quality=87, export_draco_mesh_compression_enable=True,
-    export_draco_mesh_compression_level=6, export_animations=False,
+    export_draco_mesh_compression_level=6, export_morph_normal=False, export_animations=False,
 )

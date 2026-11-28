@@ -14,7 +14,7 @@ const navy = '#233448'
 const cream = '#fff5ed'
 const teal = '#168d85'
 const trim = '#142735'
-const cameraPosition: Point = [-2.55, 1.98, 9.75]
+const cameraPosition: Point = [-2.38, 1.95, 9.24]
 const focus = new Vector3(-.10, -.40, -4.8)
 
 function Box({ size, at, colour, glow, opacity = 1, map, roughness = .72, metalness = 0 }: {
@@ -275,6 +275,8 @@ function Furnishings({ oak, fabric, marble }: { oak: Texture; fabric: Texture; m
       <sphereGeometry args={[1, 22, 12]} /><meshStandardMaterial color="#5a6070" map={fabric} roughness={.98} />
     </mesh>
     <group position={amenities.coffee}>
+      <Soft size={[2.94,1.08,.09]} at={[0,1.49,-.60]} colour="#b7a28e" radius={.025} roughness={.42} />
+      <Box size={[2.84,.018,.032]} at={[0,2.03,-.519]} colour="#ffe6c7" glow="#ffc18e" />
       <Soft size={[2.85, .89, .79]} at={[0, .45, 0]} colour="#cfaa81" map={oak} />
       <Soft size={[2.95, .11, .86]} at={[0, .91, 0]} colour="#faf1df" map={marble} roughness={.34} radius={.045} />
       {[-.95, 0, .95].map(x => <group key={x}>
@@ -289,20 +291,20 @@ function Furnishings({ oak, fabric, marble }: { oak: Texture; fabric: Texture; m
         <Box size={[.21, .06, .11]} at={[-.04, 1.18, .19]} colour="#354a51" />
         <Soft size={[.14, .15, .13]} at={[-.04, 1.07, .23]} colour={cream} radius={.032} />
       </group>
-      <Mug at={[-.46,1.02,.15]} colour="#efe4d1" />
-      <Mug at={[-.65,1.02,.09]} colour="#d1dfd1" />
+      <Soft size={[.45,.020,.26]} at={[-.42,.976,.09]} colour="#a38364" radius={.010} />
+      <Mug at={[-.31,1.04,.09]} colour="#efe4d1" />
+      <Mug at={[-.51,1.04,.09]} colour="#d1dfd1" />
       <Soft size={[.31,.46,.35]} at={[-1.01,1.16,-.01]} colour="#e1ded7" radius={.045} />
       <mesh position={[-1.01,1.56,-.01]}>
         <cylinderGeometry args={[.137,.137,.30,16]} /><meshPhysicalMaterial color="#71afcb" opacity={.72} transparent roughness={.21} clearcoat={1} />
       </mesh>
       <Box size={[.20,.09,.015]} at={[-1.01,1.16,.168]} colour="#6b8291" />
-      <Plant at={[1.27,.97,-.18]} size={.39} pot="#ede9db" trailing />
-      {[1.98,2.48].map(y => <group key={y} position={[-.55,y,-1.09]}>
+      {[2.22,2.63].map(y => <group key={y} position={[-.36,y,-1.03]}>
         <Soft size={[1.59,.07,.29]} at={[0,0,0]} colour="#ad7747" map={oak} radius={.019} />
         <Box size={[1.49,.017,.021]} at={[0,-.042,.12]} colour="#ffe3ae" glow="#ffbc7b" />
         <Mug at={[-.49,.078,.02]} colour="#ede2cd" />
         <Mug at={[-.28,.078,.02]} colour="#9caf9b" />
-        <Plant at={[.50,.037,-.02]} size={.46} pot="#d6c7ae" trailing />
+        <Soft size={[.24,.13,.13]} at={[.41,.105,-.01]} colour="#948473" radius={.019} />
       </group>)}
       <pointLight position={[0, 1.64, .52]} intensity={2.5} distance={3.5} color="#ffd9a3" />
     </group>
@@ -516,9 +518,9 @@ function Studio({ members, onSelect, reducedMotion, debug, quality }: {
     </group>
     {cabins.map(cabin => <Cabin key={cabin.x} {...cabin} oak={oak} mark={mark} />)}
     <Furnishings oak={oak} fabric={fabric} marble={marble} />
-    {([-9.2,.2,5.8,9.5] as const).map((x,i) =>
-      <Plant key={x} at={[x,0,[-2.1,-2.85,-5.9,2.6][i]]}
-        size={i === 0 ? 1.38 : 1.13} pot={i > 1 ? '#f1eee6' : '#d9c7ae'} trailing={i > 1} />)}
+    {([-9.2,5.8,9.5] as const).map((x,i) =>
+      <Plant key={x} at={[x,0,[-2.1,-5.9,2.6][i]]}
+        size={i === 0 ? 1.38 : 1.13} pot={i > 0 ? '#f1eee6' : '#d9c7ae'} trailing={i > 0} />)}
     {([[-9,3.02,-.7],[-2.62,3.05,-4.9],[4.7,3.02,-4.9],[9.6,3.02,-3.2],[9.6,3.04,-.55]] as Point[]).map(at =>
       <group key={at.join(',')} position={at}>
         <Plant at={[0,0,0]} size={.67} pot="#b9ac94" trailing />

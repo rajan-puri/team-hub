@@ -21,7 +21,7 @@ const fixtures = [
   ] as const).map(([name, halfX, halfZ]) => [amenities[name][0], amenities[name][2], halfX, halfZ]),
   ...deskPlanters.map(([x, , z]) => [x, z, .37, .24]),
   [-6.70, 1.83, .44, .54], [-8.76, 4.1, .32, .32], [9.17, 3.31, .32, .32],
-  ...([-9.2, .2, 5.8, 9.5].map((x, i) => [x, [-2.1, -2.85, -5.9, 2.6][i], .25, .25])),
+  ...([-9.2, 5.8, 9.5].map((x, i) => [x, [-2.1, -5.9, 2.6][i], .25, .25])),
 ]
 
 function isClear(x: number, z: number, people: Point[], chairs: Point[]) {
