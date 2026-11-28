@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { Html, RoundedBox } from '@react-three/drei'
+import { Line, RoundedBox } from '@react-three/drei'
 import { CanvasTexture, SRGBColorSpace, Vector3, type Group } from 'three'
 import { Character } from './Character'
 import { Floor } from './Floor'
@@ -13,8 +13,8 @@ const wood = '#ae7853'
 const cream = '#e7dacf'
 const teal = '#198880'
 const trim = '#142735'
-const cameraPosition: Point = [3.1, 3.9, 11.9]
-const focus = new Vector3(.18, 1.65, -3.15)
+const cameraPosition: Point = [2.55, 3.25, 12.8]
+const focus = new Vector3(-.28, 1.4, -3.15)
 
 function Box({ size, at, colour, glow, opacity = 1 }: {
   size: Point; at: Point; colour: string; glow?: string; opacity?: number
@@ -256,9 +256,16 @@ function Studio({ members, onSelect, reducedMotion }: {
       <Box size={[.033, .34, .033]} at={[0, .21, 0]} colour={trim} />
     </group>)}
     <Wordmark />
-    <Html position={[1.76, 2.78, -6.17]} center distanceFactor={16} zIndexRange={[3, 1]} pointerEvents="none">
-      <svg viewBox="0 0 64 64" className="office-coffee" aria-hidden="true"><path d="M14 30h30v9a15 15 0 0 1-30 0zm30 2h5a6 6 0 0 1 0 12h-6M8 57h45M21 24c-7-6 7-9 0-15m13 15c-7-6 7-9 0-15" /></svg>
-    </Html>
+    <group position={[1.76, 2.8, -6.13]}>
+      {([
+        [[-.33,.04,0],[.28,.04,0],[.27,-.12,0],[.18,-.25,0],[0,-.30,0],[-.20,-.25,0],[-.31,-.12,0],[-.33,.04,0]],
+        [[.28,.02,0],[.44,.02,0],[.51,-.06,0],[.46,-.15,0],[.25,-.16,0]],
+        [[-.42,-.37,0],[.52,-.37,0]],
+        [[-.15,.14,0],[-.21,.22,0],[-.13,.31,0],[-.17,.39,0]],
+        [[.09,.14,0],[.03,.22,0],[.11,.31,0],[.07,.39,0]],
+      ] as Point[][]).map((points, i) => <Line key={i} points={points} color="#ffdc92" lineWidth={4.5} toneMapped={false} />)}
+      <pointLight position={[0, 0, .19]} intensity={1.7} distance={1.8} color="#ffad57" />
+    </group>
     {seats.map(({ id, desk }) => {
       const member = members.find(person => person.id === id)
       const active = !!member && member.status !== 'offline'
@@ -295,7 +302,7 @@ export function OfficeScene({ members, onSelect }: { members: Member[]; onSelect
     }
   }, [])
   return <Canvas dpr={[1, 1.35]} resize={{ offsetSize: true }} frameloop={hidden || reducedMotion ? 'demand' : 'always'}
-    camera={{ position: cameraPosition, fov: 37, near: .1, far: 70 }}
+    camera={{ position: cameraPosition, fov: 35, near: .1, far: 70 }}
     fallback={<p className="office-fallback">The 3D office needs WebGL. You can still use the team controls.</p>}>
     <Studio members={members} onSelect={onSelect} reducedMotion={reducedMotion} />
   </Canvas>

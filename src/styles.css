@@ -94,5 +94,4 @@ button:focus-visible, a:focus-visible { outline: 3px solid #8ff8e6; outline-offs
 
 .office-canvas { position: absolute; inset: var(--header-height) 0 calc(var(--cards-area) + var(--roster-height)); overflow: hidden; background: #122231; }
 .office-roster { position: absolute; inset: auto 0 var(--cards-area); height: var(--roster-height); display: flex; align-items: center; gap: 8px; padding: 0 26px; background: #0e1e2c; border-block: 1px solid #91bac433; }
-.office-coffee { width: 61px; height: 61px; fill: none; stroke: #ffe2a4; stroke-width: 3; stroke-linecap: round; filter: drop-shadow(0 0 5px #ff9a49); }
 .office-fallback { padding: 32px; color: #c2d2dc; }
