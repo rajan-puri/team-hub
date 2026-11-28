@@ -31,3 +31,9 @@ The scene director reads a member's recorded presence and optional task reaction
 The navigation grid uses the furniture footprints and cabin door gaps in `src/scene/navigation.ts`. Keep those footprints in sync when changing furniture. One walker uses the aisle at a time, and characters wait if no safe route is available. Coffee, fridge, lounge, desk and meeting anchors are defined in `src/scene/layout.ts`. In the dev server, **Debug paths** shows anchors, remaining routes and each member's action.
 
 Verified in Chrome with the demo selector: break and return, meeting, offline, completion, overdue and help request. The live portal adapter and TV performance remain outside this phase.
+
+## Cleanup pass
+
+The meeting area now has six seats in a separate zone. The named pantry anchors sit in front of the coffee machine and drinks fridge. Chrome verified 42 person and status combinations, six additional return trips and 24 desk-to-amenity paths. A simultaneous meeting test confirmed that one character waited and both reached separate seats.
+
+Task, project and deadline cards now derive from the same mock records. The demo selector edits one mock task per employee for Completed or Overdue. Presence transitions and cosmetic gestures leave those task records alone.

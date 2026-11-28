@@ -111,6 +111,7 @@ function Office({ members, setDemoStatus }) {
   const [debug, setDebug] = useState(false)
   const trigger = useRef(null)
   const member = members.find(item => item.id === selected)
+  const reaction = member && reactions[member.reaction]
   function selectMember(id) {
     setSelected(current => current === id ? null : id)
   }
@@ -139,12 +140,16 @@ function Office({ members, setDemoStatus }) {
     {member && <aside className="member-card" id="member-card" aria-label={member.name}>
       <button className="square close" type="button" onClick={closeCard} aria-label="Close member card">×</button>
       <strong>{member.name}</strong><p>{member.role}</p>
-      <span className="member-status"><i style={{ background: presence[member.status][1] }} />{presence[member.status][0]}</span>
+      <div className="member-status">
+        <i style={{ background: reaction?.colour ?? presence[member.status][1] }} />
+        <span>{reaction?.primary ?? presence[member.status][0]}</span>
+        {reaction?.flag && <span className="member-flag" style={{ '--flag': reaction.colour }}>{reaction.flag}</span>}
+      </div>
       {setDemoStatus && <label className="demo-status">Demo status
         <select value={member.reaction ?? member.status} onChange={event => setDemoStatus(member.id, event.target.value)}>
           {Object.entries(presence).map(([status, [label]]) => <option key={status} value={status}>{label}</option>)}
           <optgroup label="Task reactions">
-            {Object.entries(reactions).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            {Object.entries(reactions).map(([value, { primary, flag }]) => <option key={value} value={value}>{flag ? `${primary} · ${flag}` : primary}</option>)}
           </optgroup>
         </select>
       </label>}
@@ -204,6 +209,7 @@ function Panels({ data, now }) {
     <Panel title="Team Overview" icon="team"><Donut rows={teamRows} figure={data.members.length} caption="Team members" /></Panel>
     <Panel title="Task Progress" icon="tasks"><Donut rows={taskRows} figure={`${completed}%`} caption="Completed" /></Panel>
     <Panel title="Active Projects" icon="projects">
+      {!data.projects.length && <p className="panel-empty">No active projects</p>}
       <ul className="projects">{data.projects.map(({ name, progress }, index) =>
         <li key={name}>
           <div className="flex justify-between gap-3"><span>{name}</span><strong>{progress}%</strong></div>
@@ -211,6 +217,7 @@ function Panels({ data, now }) {
         </li>)}</ul>
     </Panel>
     <Panel title="Upcoming Deadlines" icon="calendar">
+      {!data.deadlines.length && <p className="panel-empty">No upcoming deadlines</p>}
       <ul className="deadlines">{data.deadlines.map(({ title, dueDay }, index) => {
         const date = new Date(dueDay * 86400000)
         const remaining = dueDay - today
@@ -225,9 +232,9 @@ function Panels({ data, now }) {
 }
 
 function App() {
-  const data = useTeamPulse()
   const [scale, setScale] = useState(viewportScale)
   const [now, setNow] = useState(() => new Date())
+  const data = useTeamPulse(now)
   useEffect(() => {
     const resize = () => setScale(viewportScale())
     window.addEventListener('resize', resize)

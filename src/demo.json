@@ -1,21 +1,140 @@
 {
   "members": [
-    { "id": "arjun", "name": "Arjun Mehta", "role": "Creative Director", "status": "working" },
-    { "id": "meera", "name": "Meera Shah", "role": "Brand Designer", "status": "working" },
-    { "id": "kabir", "name": "Kabir Rao", "role": "Web Developer", "status": "working" },
-    { "id": "ananya", "name": "Ananya Singh", "role": "Content Strategist", "status": "break" },
-    { "id": "rohan", "name": "Rohan Verma", "role": "Account Manager", "status": "offline" },
-    { "id": "dev", "name": "Dev Kapoor", "role": "Director", "status": "meeting" }
+    {
+      "id": "arjun",
+      "name": "Arjun Mehta",
+      "role": "Creative Director",
+      "status": "working"
+    },
+    {
+      "id": "meera",
+      "name": "Meera Shah",
+      "role": "Brand Designer",
+      "status": "working"
+    },
+    {
+      "id": "kabir",
+      "name": "Kabir Rao",
+      "role": "Web Developer",
+      "status": "working"
+    },
+    {
+      "id": "ananya",
+      "name": "Ananya Singh",
+      "role": "Content Strategist",
+      "status": "break"
+    },
+    {
+      "id": "rohan",
+      "name": "Rohan Verma",
+      "role": "Account Manager",
+      "status": "offline"
+    },
+    {
+      "id": "dev",
+      "name": "Dev Kapoor",
+      "role": "Director",
+      "status": "meeting"
+    }
   ],
-  "tasks": { "completed": 54, "inProgress": 18, "review": 6, "overdue": 2 },
+  "tasks": [
+    {
+      "id": "arjun",
+      "projectId": "brand",
+      "title": "Creative direction",
+      "dueOffset": 1,
+      "state": "inProgress"
+    },
+    {
+      "id": "meera",
+      "projectId": "brand",
+      "title": "Brand Guidelines v2",
+      "dueOffset": 3,
+      "state": "inProgress"
+    },
+    {
+      "id": "kabir",
+      "projectId": "web",
+      "title": "Client Website Launch",
+      "dueOffset": 2,
+      "state": "inProgress"
+    },
+    {
+      "id": "ananya",
+      "projectId": "social",
+      "title": "Editorial calendar",
+      "dueOffset": 5,
+      "state": "inProgress"
+    },
+    {
+      "id": "rohan",
+      "projectId": "social",
+      "title": "Monthly Report",
+      "dueOffset": 6,
+      "state": "inProgress"
+    },
+    {
+      "id": "dev",
+      "projectId": "web",
+      "title": "Launch approval",
+      "dueOffset": 4,
+      "state": "review"
+    },
+    {
+      "id": "web-discovery",
+      "projectId": "web",
+      "title": "Discovery",
+      "dueOffset": -3,
+      "state": "completed"
+    },
+    {
+      "id": "web-copy",
+      "projectId": "web",
+      "title": "Landing page copy",
+      "dueOffset": 5,
+      "state": "review"
+    },
+    {
+      "id": "brand-audit",
+      "projectId": "brand",
+      "title": "Brand audit",
+      "dueOffset": -4,
+      "state": "completed"
+    },
+    {
+      "id": "brand-mood",
+      "projectId": "brand",
+      "title": "Campaign mood board",
+      "dueOffset": 6,
+      "state": "review"
+    },
+    {
+      "id": "social-audit",
+      "projectId": "social",
+      "title": "Social audit",
+      "dueOffset": -3,
+      "state": "completed"
+    },
+    {
+      "id": "social-archive",
+      "projectId": "social",
+      "title": "Asset archive",
+      "dueOffset": -1,
+      "state": "inProgress"
+    }
+  ],
   "projects": [
-    { "name": "Website Revamp", "progress": 75 },
-    { "name": "Brand Campaign", "progress": 60 },
-    { "name": "Social Media", "progress": 40 }
-  ],
-  "deadlines": [
-    { "title": "Client Website Launch", "daysFromStart": 2 },
-    { "title": "Brand Guidelines v2", "daysFromStart": 3 },
-    { "title": "Monthly Report", "daysFromStart": 6 }
+    {
+      "id": "web",
+      "name": "Website Revamp"
+    },
+    {
+      "id": "brand",
+      "name": "Brand Campaign"
+    },
+    {
+      "id": "social",
+      "name": "Social Media"
+    }
   ]
 }

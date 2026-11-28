@@ -12,32 +12,53 @@ export function dayNumber(date) {
   const parts = Object.fromEntries(officeDay.formatToParts(date).map(({ type, value }) => [type, value]))
   return Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)) / 86400000
 }
+
 const startDay = dayNumber(new Date())
+const initialTasks = demo.tasks.map(task => ({ ...task, dueDay: startDay + task.dueOffset }))
 
-const sample = {
-  ...demo,
-  isDemo: true,
-  deadlines: demo.deadlines.map(({ title, daysFromStart }) => ({
-    title,
-    dueDay: startDay + daysFromStart,
-  })),
-}
+export function useTeamPulse(now) {
+  const [demoState, setDemoState] = useState({ statuses: {}, records: initialTasks })
+  const today = dayNumber(now)
+  const { statuses, records } = demoState
+  const tasks = { completed: 0, inProgress: 0, review: 0, overdue: 0 }
+  for (const task of records) {
+    tasks[task.state !== 'completed' && task.dueDay < today ? 'overdue' : task.state]++
+  }
 
-export function useTeamPulse() {
-  const [statuses, setStatuses] = useState({})
+  const projects = demo.projects.flatMap(project => {
+    const assigned = records.filter(task => task.projectId === project.id)
+    const done = assigned.filter(task => task.state === 'completed').length
+    return assigned.length && done < assigned.length
+      ? [{ ...project, progress: Math.round(done / assigned.length * 100) }]
+      : []
+  })
+  const deadlines = records.filter(task => task.state !== 'completed' && task.dueDay >= today)
+    .sort((a, b) => a.dueDay - b.dueDay)
+    .slice(0, 3)
+
   return {
-    ...sample,
-    members: sample.members.map(member => ({ ...member, ...statuses[member.id] })),
+    isDemo: true,
+    members: demo.members.map(member => ({ ...member, ...statuses[member.id] })),
+    tasks,
+    projects,
+    deadlines,
     setDemoStatus(id, value) {
-      if (!Object.hasOwn(presence, value) && !Object.hasOwn(reactions, value)) return
+      if (!demo.members.some(member => member.id === id) || (!Object.hasOwn(presence, value) && !Object.hasOwn(reactions, value))) return
       const reaction = Object.hasOwn(reactions, value)
-      setStatuses(previous => ({
-        ...previous,
-        [id]: {
-          status: reaction ? 'working' : value,
-          reaction: reaction ? value : undefined,
-          reactionVersion: (previous[id]?.reactionVersion ?? 0) + 1,
+      setDemoState(previous => ({
+        statuses: {
+          ...previous.statuses,
+          [id]: {
+            status: reaction ? 'working' : value,
+            reaction: reaction ? value : undefined,
+            reactionVersion: (previous.statuses[id]?.reactionVersion ?? 0) + 1,
+          },
         },
+        records: value === 'completed' || value === 'overdue'
+          ? previous.records.map(task => task.id !== id ? task : value === 'completed'
+            ? { ...task, state: 'completed' }
+            : { ...task, state: 'inProgress', dueDay: Math.min(task.dueDay, today - 1) })
+          : previous.records,
       }))
     },
   }

@@ -104,3 +104,5 @@ button:focus-visible, a:focus-visible { outline: 3px solid #8ff8e6; outline-offs
 .route-anchor { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; padding: 2px 5px; border-radius: 4px; background: #112233a8; color: #ffdd78d9; font: 650 10px system-ui; }
 .route-states { position: absolute; top: 13px; right: 14px; width: 184px; padding: 8px 11px; border-radius: 10px; color: #bff3e1; background: #07131de8; font: 600 13px/1.6 system-ui; }
 .route-states li { display: flex; justify-content: space-between; gap: 12px; }
+.member-flag { color: var(--flag); background: #203448; padding: 3px 7px; border-radius: 6px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.panel-empty { color: #c2d2dc; font-size: 17px; }

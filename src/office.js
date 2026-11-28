@@ -5,4 +5,8 @@ export const presence = {
   offline: ['Offline', '#a0afbf'],
 }
 
-export const reactions = { completed: 'Completed', overdue: 'Overdue', help: 'Help request' }
+export const reactions = {
+  completed: { primary: 'Completed', colour: '#32e4ad' },
+  overdue: { primary: 'In progress', flag: 'Overdue', colour: '#ff7478' },
+  help: { primary: 'In progress', flag: 'Needs help', colour: '#f5c357' },
+}
