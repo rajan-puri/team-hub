@@ -12,8 +12,8 @@ const wood = '#ae7853'
 const cream = '#e7dacf'
 const teal = '#198880'
 const trim = '#142735'
-const cameraPosition: Point = [2.55, 3.25, 12.8]
-const focus = new Vector3(-.28, 1.4, -3.15)
+const cameraPosition: Point = [1.0, 2.95, 12.6]
+const focus = new Vector3(.05, 1.25, -3.15)
 
 function Box({ size, at, colour, glow, opacity = 1 }: {
   size: Point; at: Point; colour: string; glow?: string; opacity?: number
@@ -157,13 +157,12 @@ function Furnishings() {
       <Box size={[.04, .40, .05]} at={[.32, .81, .43]} colour="#a6d8d8" />
     </group>
     <group position={amenities.meeting}>
+      <Soft size={[3.95, .02, 2.95]} at={[0, .01, 0]} colour="#345254" radius={.008} />
       <Shade at={[0, 0, .1]} size={[1.7, 1.1]} />
       <Soft size={[2.67, .12, 1.24]} at={[0, .82, 0]} colour={wood} radius={.055} />
       {[-.94, .94].map(x => <Box key={x} size={[.12, .78, .62]} at={[x, .4, 0]} colour={navy} />)}
       <Plant at={[.32, .9, -.19]} size={.48} />
       {[-.83, .82].map(x => <Soft key={x} size={[.30, .026, .24]} at={[x, .9, .25]} colour="#edf0d9" radius={.01} />)}
-      <Box size={[1.3, .75, .039]} at={[0, 1.85, -.93]} colour="#213e50" />
-      <Box size={[1.19, .63, .029]} at={[0, 1.85, -.902]} colour="#3b7281" glow="#245364" />
     </group>
     {anchors.meetingSeats.map((at, index) => <Chair key={at.join(',')} at={at} facing={index < 3 ? 0 : Math.PI} />)}
   </>
@@ -194,31 +193,48 @@ function Wordmark() {
   </mesh>
 }
 
+const debugPins = [
+  ['Coffee', anchors.coffee], ['Fridge', anchors.fridge], ['Lounge', anchors.sofa],
+  ['Meeting', anchors.meetingApproach],
+  ...Object.entries(anchors.desks).map(([id, value]) => [id, value.seat] as const),
+] as const
+
 function DebugScene({ director }: { director: BehaviorDirector }) {
   const [routes, setRoutes] = useState<{ id: string; action: string; points: Point[] }[]>([])
+  const [labels, setLabels] = useState<{ text: string; x: number; y: number; width: number }[]>([])
   const last = useRef(-1)
-  useFrame(({ clock }) => {
-    if (clock.elapsedTime - last.current < .15) return
+  const projected = useRef(new Vector3())
+  useFrame(({ clock, camera, size }) => {
+    if (clock.elapsedTime - last.current < .12) return
     last.current = clock.elapsedTime
     setRoutes(Object.entries(director.actors).map(([id, actor]) => ({
       id, action: actor.action, points: [[...actor.point], ...actor.route],
     })))
+    const placed: typeof labels = []
+    for (const [text, point] of debugPins) {
+      const vector = projected.current.set(point[0], .24, point[2]).project(camera)
+      const x = (vector.x + 1) * size.width / 2
+      const top = (1 - vector.y) * size.height / 2
+      const width = 12 + text.length * 6.5
+      if (x < width / 2 || x > size.width - width / 2 || top < 18 || top > size.height - 12) continue
+      for (const offset of [0, -15, 15, -30, 30]) {
+        const y = top + offset
+        if (y < 10 || y > size.height - 10 || placed.some(label =>
+          Math.abs(label.x - x) < (label.width + width) / 2 + 4 && Math.abs(label.y - y) < 15)) continue
+        placed.push({ text, x, y, width })
+        break
+      }
+    }
+    setLabels(placed)
   })
-  const pins = [
-    ['Coffee', anchors.coffee], ['Fridge', anchors.fridge], ['Lounge', anchors.sofa],
-    ['Meeting', anchors.meetingApproach],
-    ...Object.entries(anchors.desks).map(([id, value]) => [id, value.seat] as const),
-  ] as const
   return <>
-    {pins.map(([name, point]) => <group key={name} position={[point[0], .045, point[2]]}>
-      <mesh rotation-x={-Math.PI / 2}>
-        <ringGeometry args={[.14, .20, 16]} /><meshBasicMaterial color="#ffdd78" depthTest={false} />
-      </mesh>
-      <Html position={[0, .37, 0]} center pointerEvents="none"><span className="route-anchor">{name}</span></Html>
-    </group>)}
+    {debugPins.map(([name, point]) => <mesh key={name} position={[point[0], .045, point[2]]} rotation-x={-Math.PI / 2}>
+      <ringGeometry args={[.09, .12, 16]} /><meshBasicMaterial color="#ffdd78" depthTest={false} transparent opacity={.54} />
+    </mesh>)}
     {routes.filter(route => route.points.length > 1).map(route => <Line key={route.id}
-      points={route.points.map(([x, , z]) => [x, .05, z])} color="#32e4ad" depthTest={false} lineWidth={3} />)}
-    <Html fullscreen pointerEvents="none" zIndexRange={[5, 4]}>
+      points={route.points.map(([x, , z]) => [x, .05, z])} color="#32e4ad" depthTest={false} lineWidth={2} />)}
+    <Html fullscreen pointerEvents="none" calculatePosition={(_, __, size) => [size.width / 2, size.height / 2]} zIndexRange={[5, 4]}>
+      {labels.map(({ text, x, y }) => <span key={text} className="route-anchor" style={{ left: x, top: y }}>{text}</span>)}
       <ul className="route-states">{routes.map(route => <li key={route.id}><b>{route.id}</b><span>{route.action}</span></li>)}</ul>
     </Html>
   </>
@@ -274,7 +290,7 @@ function Studio({ members, onSelect, reducedMotion, debug }: {
     <Furnishings />
     {([-9.2, -4.7, .2, 5.8, 9.5] as const).map((x, i) =>
       <Plant key={x} at={[x, 0, [-2.1, 3.5, -2.85, -5.9, 2.6][i]]} size={1.1} />)}
-    {([[-9, 3.02, -.7], [-1.9, 3.05, -4.9], [4.7, 3.02, -4.9], [9.6, 3.02, -3.2], [9.6, 3.04, -.55]] as Point[]).map(at =>
+    {([[-9, 3.02, -.7], [-2.62, 3.05, -4.9], [4.7, 3.02, -4.9], [9.6, 3.02, -3.2], [9.6, 3.04, -.55]] as Point[]).map(at =>
       <group key={at.join(',')} position={at}>
         <Plant at={[0, 0, 0]} size={.62} />
         <Box size={[.023, .61, .023]} at={[0, .45, 0]} colour={trim} />
@@ -291,6 +307,9 @@ function Studio({ members, onSelect, reducedMotion, debug }: {
       <Box size={[.033, .34, .033]} at={[0, .21, 0]} colour={trim} />
     </group>)}
     <Wordmark />
+    {[-2.3, -1.8, -1.3, -.8, -.3, .2, .7, 1.2, 1.7, 2.2].map(z =>
+      <Box key={z} size={[.07, 1.6, .09]} at={[-10.34, 2.12, z]} colour="#865a44" />)}
+    <pointLight position={[-8.65, 2.7, 1.30]} intensity={6} distance={5} color="#ffbe8e" />
     <group position={[1.76, 2.8, -6.13]}>
       {([
         [[-.33,.04,0],[.28,.04,0],[.27,-.12,0],[.18,-.25,0],[0,-.30,0],[-.20,-.25,0],[-.31,-.12,0],[-.33,.04,0]],
@@ -332,7 +351,7 @@ export function OfficeScene({ members, onSelect, debug = false }: { members: Mem
     }
   }, [])
   return <Canvas dpr={[1, 1.35]} resize={{ offsetSize: true }} frameloop={hidden ? 'never' : 'always'}
-    camera={{ position: cameraPosition, fov: 35, near: .1, far: 70 }}
+    camera={{ position: cameraPosition, fov: 34, near: .1, far: 70 }}
     fallback={<p className="office-fallback">The 3D office needs WebGL. You can still use the team controls.</p>}>
     <Studio members={members} onSelect={onSelect} reducedMotion={reducedMotion} debug={debug} />
   </Canvas>

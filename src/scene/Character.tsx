@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import type { Group } from 'three'
+import { Mesh, type Group, type Material } from 'three'
 import type { Actor } from './BehaviorDirector'
 import { Html, Line, RoundedBox } from '@react-three/drei'
 import type { Point } from './layout'
@@ -51,6 +51,8 @@ export function Character({ id, actor, onSelect, reducedMotion }: {
   const smile = useRef<Group>(null)
   const frown = useRef<Group>(null)
   const helpBubble = useRef<HTMLSpanElement>(null)
+  const renderedOpacity = useRef(-1)
+  const materials = useRef<Map<Material, { transparent: boolean; depthWrite: boolean; opacity: number }>>(new Map())
   const posture = (from: number, to: number) => from + (to - from) * actor.seat
 
   useFrame((_, delta) => {
@@ -58,6 +60,21 @@ export function Character({ id, actor, onSelect, reducedMotion }: {
     root.current.position.set(...actor.point)
     root.current.rotation.y = actor.facing
     root.current.visible = actor.visible
+    if (renderedOpacity.current !== actor.opacity) {
+      if (!materials.current.size) root.current.traverse(node => {
+        if (!(node instanceof Mesh)) return
+        for (const material of Array.isArray(node.material) ? node.material : [node.material]) {
+          const { transparent, depthWrite, opacity } = material
+          materials.current.set(material, { transparent, depthWrite, opacity })
+        }
+      })
+      for (const [material, original] of materials.current) {
+        material.opacity = original.opacity * actor.opacity
+        material.transparent = original.transparent || actor.opacity < 1
+        material.depthWrite = original.depthWrite && actor.opacity === 1
+      }
+      renderedOpacity.current = actor.opacity
+    }
     if (helpBubble.current) helpBubble.current.hidden = !actor.visible || actor.action !== 'help'
     if (!actor.visible) return
 

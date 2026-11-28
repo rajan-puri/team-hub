@@ -7,7 +7,7 @@ export type Action = 'typing' | 'thinking' | 'phone' | 'coffee' | 'energy' | 'sm
 
 type Destination = { key: string; point: Point; seated: boolean; facing: number }
 export type Actor = {
-  point: Point; facing: number; seat: number; chair: number; visible: boolean; action: Action; time: number
+  point: Point; facing: number; seat: number; chair: number; seatFrom: number; chairFrom: number; visible: boolean; opacity: number; action: Action; time: number
   route: Point[]; destination: Destination; pending?: Destination; stage: 'rest' | 'stand' | 'walk' | 'sit'
   retryAt: number; reactionToken?: string; celebrationUntil: number
 }
@@ -18,7 +18,7 @@ const deskDestination = (id: string): Destination => ({
 
 export function createActor(id: string): Actor {
   const destination = deskDestination(id)
-  return { point: [...destination.point], facing: destination.facing, seat: 1, chair: 0, visible: false,
+  return { point: [...destination.point], facing: destination.facing, seat: 1, chair: 0, seatFrom: 1, chairFrom: 0, visible: false, opacity: 0,
     action: 'offline', time: 0, route: [], destination, stage: 'rest', retryAt: 0, celebrationUntil: 0 }
 }
 
@@ -60,6 +60,11 @@ function setAction(actor: Actor, action: Action, delta: number) {
   actor.action = action
 }
 
+const ease = (time: number) => {
+  const t = Math.min(1, Math.max(0, time))
+  return t * t * (3 - 2 * t)
+}
+
 const blendAngle = (a: number, b: number, delta: number) =>
   a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * Math.min(1, delta * 10)
 
@@ -78,6 +83,7 @@ export class BehaviorDirector {
       for (const member of members) {
         if (this.actors[member.id] && member.status !== 'offline') {
           this.actors[member.id].visible = true
+          this.actors[member.id].opacity = 1
           this.actors[member.id].chair = 1
         }
       }
@@ -86,16 +92,36 @@ export class BehaviorDirector {
       const actor = this.actors[id]
       const member = members.find(item => item.id === id)
       if (!member || member.status === 'offline') {
-        if (actor.visible) Object.assign(actor, createActor(id))
+        if (actor.stage !== 'rest') {
+          actor.destination = { key: 'paused', point: [...actor.point], seated: false, facing: actor.facing }
+          actor.route = []
+          actor.pending = undefined
+          actor.stage = 'rest'
+        }
+        setAction(actor, 'offline', delta)
+        actor.opacity = Math.max(0, actor.opacity - delta / .4)
+        actor.visible = actor.opacity > 0
+        actor.chair = Math.max(0, actor.chair - delta / .36)
         continue
       }
       if (!actor.visible) {
-        const home = deskDestination(id)
-        const occupied = Object.values(this.actors).some(other => other !== actor && other.visible &&
-          Math.hypot(other.point[0] - home.point[0], other.point[2] - home.point[2]) < .74)
-        if (occupied || Object.values(this.actors).some(other => other.stage !== 'rest')) continue
+        if (Object.values(this.actors).some(other => other.stage !== 'rest')) continue
+        const blocked = (point: Point) => Object.values(this.actors).some(other => other !== actor && other.visible &&
+          Math.hypot(other.point[0] - point[0], other.point[2] - point[2]) < .74)
+        if (blocked(actor.point)) {
+          const home = deskDestination(id)
+          if (blocked(home.point)) continue
+          // An occupied return spot is resolved before fading the member back in.
+          actor.point = [...home.point]
+          actor.destination = home
+          actor.facing = home.facing
+          actor.seat = 1
+        }
         actor.visible = true
-        actor.chair = 1
+      }
+      actor.opacity = Math.min(1, actor.opacity + delta / .34)
+      if (actor.stage === 'rest' && actor.destination.key === 'desk' && member.status === 'working') {
+        actor.chair = Math.min(1, actor.chair + delta / .36)
       }
       const token = `${member.reaction ?? ''}:${member.reactionVersion ?? 0}`
       if (token !== actor.reactionToken) {
@@ -117,8 +143,10 @@ export class BehaviorDirector {
             if (route) {
               actor.pending = target
               actor.route = route
-              actor.stage = actor.destination.seated ? 'stand' : 'walk'
-              setAction(actor, actor.destination.seated ? 'stand' : 'walking', delta)
+              actor.seatFrom = actor.seat
+              actor.chairFrom = actor.chair
+              actor.stage = actor.seat > .01 ? 'stand' : 'walk'
+              setAction(actor, actor.stage === 'stand' ? 'stand' : 'walking', delta)
             } else {
               actor.retryAt = now + .65
               setAction(actor, 'yielding', delta)
@@ -128,25 +156,32 @@ export class BehaviorDirector {
       }
       if (actor.stage === 'stand') {
         setAction(actor, 'stand', delta)
-        actor.seat = Math.max(0, 1 - actor.time / .46)
-        if (actor.destination.key === 'desk') actor.chair = Math.max(0, 1 - Math.max(0, actor.time - .22) / .35)
+        actor.seat = actor.seatFrom * (1 - ease(actor.time / .52))
+        if (actor.destination.key === 'desk') actor.chair = actor.chairFrom * (1 - ease((actor.time - .20) / .39))
         if (actor.time >= .60) actor.stage = 'walk'
       }
       if (actor.stage === 'walk') {
         setAction(actor, 'walking', delta)
-        const step = actor.route[0]
-        if (step) {
+        const end = actor.route.at(-1)
+        const distanceToEnd = end ? Math.hypot(end[0] - actor.point[0], end[2] - actor.point[2]) : 0
+        const cruise = Math.min(2.75, .20 + actor.time * 7)
+        let budget = Math.min(cruise, Math.max(.40, Math.sqrt(10 * distanceToEnd))) * delta
+        while (budget > 0 && actor.route.length) {
+          const step = actor.route[0]
           const x = step[0] - actor.point[0]
           const z = step[2] - actor.point[2]
           const length = Math.hypot(x, z)
-          if (length > .01) {
+          if (length > .001) {
             actor.facing = blendAngle(actor.facing, Math.atan2(x, z), delta)
-            const fraction = Math.min(1, 2.75 * delta / length)
-            actor.point[0] += x * fraction
-            actor.point[2] += z * fraction
+            const stride = Math.min(budget, length)
+            actor.point[0] += x * stride / length
+            actor.point[2] += z * stride / length
+            budget -= stride
+            if (stride < length) break
           }
-          if (length <= .01) actor.route.shift()
-        } else if (actor.pending) {
+          actor.route.shift()
+        }
+        if (!actor.route.length && actor.pending) {
           actor.destination = actor.pending
           actor.pending = undefined
           actor.stage = actor.destination.seated ? 'sit' : 'rest'
@@ -156,9 +191,9 @@ export class BehaviorDirector {
       if (actor.stage === 'sit') {
         setAction(actor, 'sit', delta)
         actor.facing = blendAngle(actor.facing, actor.destination.facing, delta)
-        actor.seat = Math.min(1, actor.time / .55)
-        if (actor.destination.key === 'desk') actor.chair = Math.min(1, actor.time / .48)
-        if (actor.time >= .56) actor.stage = 'rest'
+        actor.seat = ease(actor.time / .60)
+        if (actor.destination.key === 'desk') actor.chair = ease(actor.time / .52)
+        if (actor.time >= .61) actor.stage = 'rest'
       }
       if (actor.stage === 'rest') actor.facing = blendAngle(actor.facing, actor.destination.facing, delta)
     }
