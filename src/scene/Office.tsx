@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { Html, Line, RoundedBox } from '@react-three/drei'
-import { Vector3, type Group } from 'three'
+import { Html, RoundedBox } from '@react-three/drei'
+import { CanvasTexture, SRGBColorSpace, Vector3, type Group } from 'three'
 import { Character } from './Character'
+import { Floor } from './Floor'
 import { amenities, anchors, cabins, room, seats, type Point } from './layout'
 
 type Member = { id: string; name: string; status: string }
@@ -12,6 +13,8 @@ const wood = '#ae7853'
 const cream = '#e7dacf'
 const teal = '#198880'
 const trim = '#142735'
+const cameraPosition: Point = [3.1, 3.9, 11.9]
+const focus = new Vector3(.18, 1.65, -3.15)
 
 function Box({ size, at, colour, glow, opacity = 1 }: {
   size: Point; at: Point; colour: string; glow?: string; opacity?: number
@@ -32,9 +35,11 @@ function Soft({ size, at, colour, radius = .08 }: {
 }
 
 function Shade({ at, size }: { at: Point; size: [number, number] }) {
-  return <mesh position={[at[0], .012, at[2]]} rotation-x={-Math.PI / 2} scale={size}>
-    <circleGeometry args={[1, 22]} />
-    <meshBasicMaterial color="#3a2d28" transparent opacity={.16} depthWrite={false} />
+  return <mesh position={[at[0], .012, at[2]]} rotation-x={-Math.PI / 2} scale={[size[0], size[1], 1]}>
+    <planeGeometry args={[2, 2]} />
+    <shaderMaterial transparent depthWrite={false}
+      vertexShader="varying vec2 coords; void main(){ coords = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"
+      fragmentShader="varying vec2 coords; void main(){ float fade = 1.0 - smoothstep(0.10, 0.50, length(coords - 0.5)); gl_FragColor = vec4(0.10, 0.065, 0.05, fade * 0.29); }" />
   </mesh>
 }
 
@@ -52,6 +57,7 @@ function Plant({ at, size = 1 }: { at: Point; size?: number }) {
 
 function Chair({ at, facing = 0 }: { at: Point; facing?: number }) {
   return <group position={at} rotation-y={facing}>
+    <Shade at={[0, 0, 0]} size={[.46, .43]} />
     <Soft size={[.61, .10, .55]} at={[0, .47, 0]} colour={navy} />
     <Soft size={[.62, .57, .12]} at={[0, .77, .25]} colour={navy} />
     <Box size={[.09, .38, .09]} at={[0, .24, 0]} colour={trim} />
@@ -70,7 +76,8 @@ function Desk({ at, active, onSelect }: { at: Point; active: boolean; onSelect?:
     <Soft size={[1.78, .105, .94]} at={[0, .82, 0]} colour={cream} radius={.045} />
     {[-.73, .73].map(x => <Box key={x} size={[.075, .77, .72]} at={[x, .39, 0]} colour={navy} />)}
     <Soft size={[.63, .38, .066]} at={[.11, 1.17, -.15]} colour={navy} radius={.032} />
-    <Box size={[.53, .28, .01]} at={[.11, 1.17, -.113]} colour={active ? '#277e89' : '#17212c'} glow={active ? '#15545b' : undefined} />
+    <Box size={[.53, .28, .01]} at={[.11, 1.17, -.113]} colour={active ? '#329bad' : '#17212c'} glow={active ? '#269aaf' : undefined} />
+    {active && <pointLight position={[.11, 1.16, .14]} color="#78eeff" intensity={.31} distance={1.05} />}
     {active && <group ref={screen}>
       {[0, 1, 2].map(i => <Box key={i} size={[.21 - i * .03, .013, .008]}
         at={[.02, 1.23 - i * .06, -.104]} colour="#77d7d3" glow="#52aba8" />)}
@@ -118,44 +125,97 @@ function Furnishings() {
       <sphereGeometry args={[1, 22, 12]} /><meshStandardMaterial color="#886e9a" />
     </mesh>
     <group position={amenities.coffee}>
-      <Soft size={[2.8, .89, .70]} at={[0, .45, 0]} colour={wood} />
-      <Soft size={[.57, .38, .38]} at={[0, 1.08, 0]} colour={navy} />
-      <Box size={[.37, .09, .02]} at={[0, 1.17, .204]} colour={teal} glow={teal} />
-      <Soft size={[.14, .15, .13]} at={[.02, .99, .19]} colour={cream} radius={.03} />
+      <Soft size={[2.85, .89, .79]} at={[0, .45, 0]} colour="#855839" />
+      <Soft size={[2.95, .11, .86]} at={[0, .91, 0]} colour="#d8b58e" radius={.045} />
+      {[-.95, 0, .95].map(x => <group key={x}>
+        <Box size={[.86, .72, .034]} at={[x, .46, .407]} colour="#a1714f" />
+        <Box size={[.24, .034, .034]} at={[x, .72, .436]} colour="#d7b27c" />
+      </group>)}
+      <group position-x={.64}>
+        <Soft size={[.88, .52, .48]} at={[0, 1.23, -.12]} colour="#26313d" radius={.05} />
+        <Box size={[.64, .19, .022]} at={[0, 1.34, .13]} colour="#9aaab1" />
+        <Box size={[.31, .077, .027]} at={[-.07, 1.352, .147]} colour="#64cbd0" glow="#329ab4" />
+        <Soft size={[.73, .037, .32]} at={[0, .99, .18]} colour="#26313d" radius={.015} />
+        <Box size={[.21, .06, .11]} at={[-.04, 1.18, .19]} colour="#354a51" />
+        <Soft size={[.14, .15, .13]} at={[-.04, 1.07, .23]} colour={cream} radius={.032} />
+      </group>
+      <pointLight position={[0, 1.64, .52]} intensity={2.5} distance={3.5} color="#ffd9a3" />
     </group>
-    <group position={[3, 0, -4.95]}>
-      <Soft size={[.63, 1.42, .66]} at={[0, .72, 0]} colour={navy} />
-      <Box size={[.51, .98, .036]} at={[0, .79, .336]} colour="#3a7086" glow="#225464" />
-      {[.5, .8, 1.1].map(y => <Box key={y} size={[.42, .032, .04]} at={[0, y, .361]} colour="#73a7ae" />)}
+    <group position={amenities.fridge}>
+      <Soft size={[.79, 1.57, .73]} at={[0, .80, 0]} colour="#213d4b" radius={.075} />
+      <Box size={[.65, 1.19, .031]} at={[0, .77, .36]} colour="#355e75" glow="#1e495f" />
+      {[.38, .65, .92, 1.19].map((y, row) => <group key={y}>
+        <Box size={[.65, .024, .052]} at={[0, y, .381]} colour="#7bcbd2" />
+        {[-.22, -.075, .075, .22].map((x, index) => <mesh key={x} position={[x, y + .085, .397]}>
+          <cylinderGeometry args={[.042, .042, .14, 9]} />
+          <meshStandardMaterial color={['#edb351', '#39c3ab', '#d96656', '#8c91e9'][(row + index) % 4]} metalness={.23} roughness={.35} />
+        </mesh>)}
+      </group>)}
+      <Box size={[.04, .40, .05]} at={[.32, .81, .43]} colour="#a6d8d8" />
     </group>
     <group position={amenities.meeting}>
       <Shade at={[0, 0, .1]} size={[1.7, 1.1]} />
       <Soft size={[2.67, .12, 1.24]} at={[0, .82, 0]} colour={wood} radius={.055} />
       {[-.94, .94].map(x => <Box key={x} size={[.12, .78, .62]} at={[x, .4, 0]} colour={navy} />)}
       <Plant at={[.32, .9, -.19]} size={.48} />
+      {[-.83, .82].map(x => <Soft key={x} size={[.30, .026, .24]} at={[x, .9, .25]} colour="#edf0d9" radius={.01} />)}
+      <Box size={[1.3, .75, .039]} at={[0, 1.85, -.93]} colour="#213e50" />
+      <Box size={[1.19, .63, .029]} at={[0, 1.85, -.902]} colour="#3b7281" glow="#245364" />
     </group>
     {anchors.meetingSeats.map((at, index) => <Chair key={at.join(',')} at={at} facing={index < 3 ? 0 : Math.PI} />)}
   </>
 }
 
+function Wordmark() {
+  const texture = useMemo(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 480
+    canvas.height = 160
+    const context = canvas.getContext('2d')!
+    context.textBaseline = 'middle'
+    context.fillStyle = '#6ee4d8'
+    context.font = 'italic 900 132px system-ui'
+    context.fillText('S', 16, 83)
+    context.fillStyle = '#f2f7ff'
+    context.font = '750 49px system-ui'
+    context.fillText('Savvy', 145, 54)
+    context.fillText('Signature', 145, 104)
+    const map = new CanvasTexture(canvas)
+    map.colorSpace = SRGBColorSpace
+    return map
+  }, [])
+  useEffect(() => () => texture.dispose(), [texture])
+  return <mesh position={[-1.1, 2.70, -6.14]}>
+    <planeGeometry args={[2.75, .92]} />
+    <meshBasicMaterial map={texture} transparent depthWrite={false} toneMapped={false} />
+  </mesh>
+}
+
 function Studio({ members, onSelect, reducedMotion }: {
   members: Member[]; onSelect: (id: string) => void; reducedMotion: boolean
 }) {
-  const target = useRef(new Vector3(0, .85, -1.5))
   const next = useRef(new Vector3())
   useFrame(({ camera, pointer }, delta) => {
-    next.current.set(4.2 + (reducedMotion ? 0 : pointer.x * .45), 6.1 + (reducedMotion ? 0 : pointer.y * .25), 14.8)
+    next.current.set(cameraPosition[0] + (reducedMotion ? 0 : pointer.x * .34), cameraPosition[1] + (reducedMotion ? 0 : pointer.y * .16), cameraPosition[2])
     camera.position.lerp(next.current, 1 - Math.exp(-4 * delta))
-    camera.lookAt(target.current)
+    camera.lookAt(focus)
   })
 
   return <>
     <color attach="background" args={['#0d1c2b']} />
     <fog attach="fog" args={['#0d1c2b', 25, 46]} />
-    <hemisphereLight args={['#b9d9ed', '#a17356', 1.9]} />
-    <directionalLight position={[3, 8, 5]} intensity={2.15} color="#ffe2b7" />
+    <hemisphereLight args={['#c6e2f4', '#9e775b', 1.44]} />
+    <directionalLight position={[3, 8, 5]} intensity={1.68} color="#ffe1b9" />
     <pointLight position={[-6, 3, -3]} intensity={19} distance={9} color="#ffb772" />
-    <Box size={[room.width, .27, room.depth]} at={[0, -.15, -.15]} colour="#a89183" />
+    <pointLight position={[4, 2.8, 1.85]} intensity={12} distance={9} color="#ffcf99" />
+    <Floor />
+    <Box size={[room.width, .18, room.depth]} at={[0, -.11, -.15]} colour="#70513e" />
+    <Box size={[22.2, .15, 17.3]} at={[0, 4.43, 1.92]} colour="#2c3a43" glow="#151a21" />
+    {[-5.5, -3.8, -2.1, -.4, 1.3, 3, 4.7, 6.4, 8.1].map(z => <group key={z}>
+      <Box size={[21.7, .19, .17]} at={[0, 4.28, z]} colour="#41464a" />
+      <Box size={[1.8, .019, .085]} at={[-6.6, 4.175, z]} colour="#ffc894" glow="#f6a864" />
+      <Box size={[1.8, .019, .085]} at={[6.3, 4.175, z]} colour="#ffc894" glow="#f6a864" />
+    </group>)}
     <Box size={[room.width, room.height, .21]} at={[0, room.height / 2, -6.56]} colour={trim} />
     <Box size={[.2, room.height, room.depth]} at={[-10.49, room.height / 2, -.15]} colour="#293a4b" />
     {Array.from({ length: 46 }, (_, i) => <Box key={i} size={[.103, 3.48, .12]}
@@ -179,22 +239,24 @@ function Studio({ members, onSelect, reducedMotion }: {
     <Furnishings />
     {([-9.2, -4.7, .2, 5.8, 9.5] as const).map((x, i) =>
       <Plant key={x} at={[x, 0, [-2.1, 3.5, -2.85, -5.9, 2.6][i]]} size={1.1} />)}
-    {[-4.8, -2.1, .6].map(z => <group key={z} position={[10.1, 2.62, z]}>
-      <Plant at={[0, 0, 0]} size={.42} />
-      <Box size={[.025, .52, .025]} at={[0, .50, 0]} colour={trim} />
-    </group>)}
-    <Line points={[[.3, .021, 6], [-.62, .021, 3], [-1.75, .021, .4], [-1.6, .021, -1.3], [.45, .021, -2.85]]}
-      color="#ffc687" lineWidth={4} />
+    {([[-9, 3.02, -.7], [-1.9, 3.05, -4.9], [4.7, 3.02, -4.9], [9.6, 3.02, -3.2], [9.6, 3.04, -.55]] as Point[]).map(at =>
+      <group key={at.join(',')} position={at}>
+        <Plant at={[0, 0, 0]} size={.62} />
+        <Box size={[.023, .61, .023]} at={[0, .45, 0]} colour={trim} />
+        {Array.from({ length: 7 }, (_, index) => <mesh key={index}
+          position={[Math.sin(index * 1.9) * .10, .19 - index * .086, .14]}
+          rotation-z={Math.sin(index * 2.1) * .68} scale={[.07, .13, .043]}>
+          <sphereGeometry args={[1, 9, 6]} /><meshStandardMaterial color={index % 2 ? '#529877' : '#37775f'} />
+        </mesh>)}
+      </group>)}
     {[[-5.5, 3.3, -3.5], [4.3, 3.35, .3]].map(([x, y, z]) => <group key={x} position={[x, y, z]}>
       <mesh rotation-x={-Math.PI / 2}>
         <torusGeometry args={[1.04, .045, 10, 48]} /><meshBasicMaterial color="#ffe3ae" />
       </mesh>
       <Box size={[.033, .34, .033]} at={[0, .21, 0]} colour={trim} />
     </group>)}
-    <Html position={[-.55, 2.64, -6.12]} center distanceFactor={11} pointerEvents="none">
-      <div className="office-wordmark"><b>S</b><span>Savvy<br />Signature</span></div>
-    </Html>
-    <Html position={[3.4, 2.40, -6.2]} center transform distanceFactor={5.4} pointerEvents="none">
+    <Wordmark />
+    <Html position={[1.76, 2.78, -6.17]} center distanceFactor={16} zIndexRange={[3, 1]} pointerEvents="none">
       <svg viewBox="0 0 64 64" className="office-coffee" aria-hidden="true"><path d="M14 30h30v9a15 15 0 0 1-30 0zm30 2h5a6 6 0 0 1 0 12h-6M8 57h45M21 24c-7-6 7-9 0-15m13 15c-7-6 7-9 0-15" /></svg>
     </Html>
     {seats.map(({ id, desk }) => {
@@ -209,7 +271,7 @@ function Studio({ members, onSelect, reducedMotion }: {
         <Chair at={seat} />
         {active && <Character id={id}
           position={anchors.breakSpots[breakIndex] ?? anchors.meetingSeats[meetingIndex] ?? seat}
-          seated={member.status !== 'break'} facing={breakIndex >= 0 ? .3 : meetingIndex >= 3 ? .22 : part ? 2.22 : 2.68}
+          seated={member.status !== 'break'} facing={breakIndex >= 0 ? .3 : meetingIndex >= 3 ? .22 : part ? 2.15 : 2.30}
           onSelect={() => onSelect(id)} />}
       </group>
     })}
@@ -233,7 +295,7 @@ export function OfficeScene({ members, onSelect }: { members: Member[]; onSelect
     }
   }, [])
   return <Canvas dpr={[1, 1.35]} resize={{ offsetSize: true }} frameloop={hidden || reducedMotion ? 'demand' : 'always'}
-    camera={{ position: [4.2, 6.1, 14.8], fov: 44, near: .1, far: 70 }}
+    camera={{ position: cameraPosition, fov: 37, near: .1, far: 70 }}
     fallback={<p className="office-fallback">The 3D office needs WebGL. You can still use the team controls.</p>}>
     <Studio members={members} onSelect={onSelect} reducedMotion={reducedMotion} />
   </Canvas>

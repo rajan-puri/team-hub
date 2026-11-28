@@ -1,6 +1,6 @@
 export type Point = [number, number, number]
 
-export const room = { width: 21, depth: 13, height: 3.7 }
+export const room = { width: 21, depth: 13, height: 4.39 }
 export const cabins = [{ x: -7.7, z: -4.25 }, { x: -3.7, z: -4.25 }]
 export const seats: { id: string; desk: Point; label: string }[] = [
   { id: 'dev', desk: [-7.7, 0, -4.6], label: 'Director cabin' },
@@ -12,7 +12,7 @@ export const seats: { id: string; desk: Point; label: string }[] = [
 ]
 export const amenities: Record<string, Point> = {
   coffee: [1.1, 0, -4.95],
-  fridge: [2.6, 0, -4.95],
+  fridge: [3.1, 0, -4.95],
   sofa: [-7.8, 0, 2.9],
   loungeTable: [-7.45, 0, 1.45],
   beanBag: [-5.6, 0, 2.6],
@@ -21,10 +21,11 @@ export const amenities: Record<string, Point> = {
 }
 
 export const anchors = {
-  coffee: [1.1, 0, -3.45] as Point,
-  fridge: [2.6, 0, -3.45] as Point,
+  coffee: [1.74, 0, -3.45] as Point,
+  fridge: [3.1, 0, -3.45] as Point,
   sofa: [-7.8, 0, 2.25] as Point,
   windowStretch: amenities.windowStretch,
+  meetingApproach: [7.6, 0, -2.67] as Point,
   meetingSeats: [[6.7, 0, -3.25], [7.6, 0, -3.25], [8.5, 0, -3.25],
     [6.7, 0, -5.55], [7.6, 0, -5.55], [8.5, 0, -5.55]] as Point[],
   breakSpots: [[1.1, 0, -3.45], [2.2, 0, -3.30], [0, 0, -3.15],

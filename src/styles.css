@@ -11,10 +11,10 @@
 body { margin: 0; overflow: hidden; }
 button { cursor: pointer; }
 button:focus-visible, a:focus-visible { outline: 3px solid #8ff8e6; outline-offset: 5px; }
-.stage { position: absolute; left: 50%; top: 50%; overflow: hidden; isolation: isolate; }
+.stage { --header-height: 94px; --cards-area: 248px; --roster-height: 56px; position: absolute; left: 50%; top: 50%; overflow: hidden; isolation: isolate; }
 
 .topbar {
-  position: absolute; inset: 0 0 auto; z-index: 4; height: 94px; padding: 0 32px 0 42px;
+  position: absolute; inset: 0 0 auto; z-index: 4; height: var(--header-height); padding: 0 32px 0 42px;
   background: linear-gradient(105deg, #081725f7, #102131f2 63%, #071622fa);
   border-bottom: 1px solid #91bac448; box-shadow: 0 7px 30px #03090e54;
 }
@@ -48,7 +48,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #8ff8e6; outline-offs
 .hotspot i { background: var(--status); box-shadow: 0 0 9px var(--status); }
 .hotspot:hover, .hotspot[aria-expanded=true] { border-color: var(--status); background: #193348; }
 .member-card {
-  position: absolute; z-index: 3; right: 26px; bottom: 295px; width: 258px; padding: 22px;
+  position: absolute; z-index: 3; right: 26px; bottom: calc(var(--cards-area) + var(--roster-height) + 16px); width: 258px; padding: 22px;
   background: #0b1c2cf8; border: 1px solid #7497ad; border-radius: 16px; box-shadow: 0 12px 32px #030a14aa;
 }
 .member-card strong { display: block; padding-right: 28px; font-size: 21px; }
@@ -56,7 +56,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #8ff8e6; outline-offs
 .member-status { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 16px; }
 .close { position: absolute; right: 10px; top: 10px; width: 34px; height: 34px; font-size: 26px; line-height: 1; }
 
-.panels { position: absolute; z-index: 2; inset: auto 26px 25px; gap: 16px; }
+.panels { position: absolute; z-index: 2; inset: auto 26px 20px; height: calc(var(--cards-area) - 26px); gap: 16px; }
 .panel {
   min-width: 0; min-height: 212px; padding: 15px 20px 16px;
   background: linear-gradient(145deg, #142c40ef, #081624f7 82%); backdrop-filter: blur(14px);
@@ -92,9 +92,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #8ff8e6; outline-offs
 .demo-status select { width: 100%; padding: 5px 10px; color: #f5f9ff; border: 1px solid #7497ad; border-radius: 8px; background: #25394a; }
 .demo-status select:focus-visible { outline: 3px solid #8ff8e6; outline-offset: 2px; }
 
-.office-canvas { position: absolute; inset: 94px 0 210px; }
-.office-roster { position: absolute; z-index: 2; left: 28px; bottom: 255px; display: flex; gap: 8px; }
-.office-wordmark { display: flex; align-items: center; gap: 9px; color: #f6f9f9; font-size: 20px; font-weight: 750; line-height: 1; white-space: nowrap; }
-.office-wordmark b { color: #64dbcf; font-size: 46px; font-style: italic; }
+.office-canvas { position: absolute; inset: var(--header-height) 0 calc(var(--cards-area) + var(--roster-height)); overflow: hidden; background: #122231; }
+.office-roster { position: absolute; inset: auto 0 var(--cards-area); height: var(--roster-height); display: flex; align-items: center; gap: 8px; padding: 0 26px; background: #0e1e2c; border-block: 1px solid #91bac433; }
 .office-coffee { width: 61px; height: 61px; fill: none; stroke: #ffe2a4; stroke-width: 3; stroke-linecap: round; filter: drop-shadow(0 0 5px #ff9a49); }
 .office-fallback { padding: 32px; color: #c2d2dc; }
