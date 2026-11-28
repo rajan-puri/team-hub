@@ -15,6 +15,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid #8ff8e6; outline-offs
 .scene { transform: translate(var(--shift-x, 0), var(--shift-y, 0)) scale(1.008); transition: transform 180ms ease-out; }
 .backdrop, .desk-front { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
 .sprite { position: absolute; width: auto; max-width: none; transform: translate(-50%, -100%); }
+.sprite[data-pose="working"] { transform: translate(-50%, -56%); clip-path: inset(0 0 44%); }
+.sprite[data-pose="meeting"] { transform: translate(-50%, -90%); clip-path: inset(0 0 10%); }
 .office::after { content: ''; position: absolute; inset: 70% 0 0; background: linear-gradient(transparent, #07131ed9); pointer-events: none; }
 
 .topbar {
@@ -47,9 +49,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid #8ff8e6; outline-offs
 
 .hotspot {
   position: absolute; z-index: 1; display: flex; align-items: center; gap: 9px;
-  min-height: 37px; padding: 4px 13px; border: 1px solid #c3d6e28a; border-radius: 999px;
+  min-height: 32px; padding: 3px 10px; border: 1px solid #c3d6e28a; border-radius: 999px;
   transform: translate(-50%, -50%); background: #0a1c2cf2; box-shadow: 0 4px 12px #07101991;
-  font-size: 17px; font-weight: 700;
+  font-size: 15px; font-weight: 650;
 }
 .hotspot i { background: var(--status); box-shadow: 0 0 9px var(--status); }
 .hotspot:hover, .hotspot[aria-expanded=true] { border-color: var(--status); background: #193348; }
@@ -62,22 +64,22 @@ button:focus-visible, a:focus-visible { outline: 3px solid #8ff8e6; outline-offs
 .member-status { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 16px; }
 .close { position: absolute; right: 10px; top: 10px; width: 34px; height: 34px; font-size: 26px; line-height: 1; }
 
-.panels { position: absolute; z-index: 2; inset: auto 25px 27px; gap: 17px; }
+.panels { position: absolute; z-index: 2; inset: auto 26px 25px; gap: 16px; }
 .panel {
-  min-width: 0; min-height: 228px; padding: 16px 21px 19px;
+  min-width: 0; min-height: 212px; padding: 15px 20px 16px;
   background: linear-gradient(145deg, #142c40ef, #081624f7 82%); backdrop-filter: blur(14px);
   border: 1px solid #88abb15e; border-radius: 20px; box-shadow: 0 8px 22px #030b1370, inset 0 1px #ffffff0e;
 }
-.panel h2 { padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid #a8c5d427; font-size: 22px; font-weight: 710; letter-spacing: -.025em; }
+.panel h2 { padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid #a8c5d427; font-size: 22px; font-weight: 710; letter-spacing: -.025em; }
 .panel h2 svg { color: #d1e6f3; flex: none; }
-.donut-layout { display: grid; grid-template-columns: 163px minmax(0, 1fr); gap: 18px; align-items: center; }
-.chart { position: relative; width: 153px; aspect-ratio: 1; }
+.donut-layout { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 16px; align-items: center; }
+.chart { position: relative; width: 136px; aspect-ratio: 1; }
 .chart svg { width: 100%; height: 100%; }
 .chart div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
-.chart strong { font-size: 40px; line-height: 1.13; letter-spacing: -.045em; }
-.chart small { color: #d2e2ec; font-size: 15px; }
+.chart strong { font-size: 37px; line-height: 1.13; letter-spacing: -.045em; }
+.chart small { color: #d2e2ec; font-size: 13px; }
 .legend { min-width: 0; }
-.legend li { display: grid; grid-template-columns: 12px 1fr auto; align-items: center; gap: 10px; padding: 6px 0; font-size: 18px; }
+.legend li { display: grid; grid-template-columns: 12px 1fr auto; align-items: center; gap: 10px; padding: 5px 0; font-size: 17px; }
 .legend li + li, .deadlines li + li { border-top: 1px solid #90acbc24; }
 .legend strong, .projects strong { color: #deedf5; font-weight: 650; }
 .projects { display: grid; gap: 11px; }
@@ -89,7 +91,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #8ff8e6; outline-offs
 .projects progress::-webkit-progress-bar { background: #344b5e; }
 .projects progress::-webkit-progress-value { background: var(--bar); border-radius: 999px; }
 .projects progress::-moz-progress-bar { background: var(--bar); border-radius: 999px; }
-.deadlines li { display: grid; grid-template-columns: 57px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 46px; font-size: 17px; }
+.deadlines li { display: grid; grid-template-columns: 57px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 44px; font-size: 17px; }
 .deadlines time { padding: 4px 8px; border-radius: 7px; background: #263e51; line-height: 1.05; text-align: center; }
 .deadlines strong { padding: 4px 8px; border-radius: 6px; background: #203448; color: var(--tag); font-size: 15px; font-weight: 700; }
 .deadlines strong.urgent { color: #ffb3b5; }
@@ -97,7 +99,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #8ff8e6; outline-offs
 .ring-glow { position: absolute; border-radius: 50%; pointer-events: none; box-shadow: 0 0 26px 3px #ffc57465, inset 0 0 18px #ffc57452; animation: lighting 7s ease-in-out infinite alternate; }
 .ring-front { left: 64.2%; top: 10.7%; width: 19.4%; height: 5%; }
 .ring-back { left: 53.5%; top: 18%; width: 13.1%; height: 2.9%; animation-delay: -2s; }
-.neon { position: absolute; left: 70.5%; top: 26%; color: #ffdfad; filter: drop-shadow(0 0 11px #ff9b38); animation: lighting 5s ease-in-out infinite alternate; }
+.neon { position: absolute; left: 71.7%; top: 25.5%; color: #ffdfad; filter: drop-shadow(0 0 11px #ff9b38); animation: lighting 5s ease-in-out infinite alternate; }
 .steam { position: absolute; left: 24.9%; top: 60.7%; width: 30px; height: 27px; }
 .steam i { position: absolute; bottom: 0; width: 7px; height: 21px; border-radius: 50%; background: #fff3df9c; filter: blur(3px); animation: steam 3s ease-out infinite; }
 .steam i:nth-child(2) { left: 9px; animation-delay: -1s; }
@@ -110,13 +112,11 @@ button:focus-visible, a:focus-visible { outline: 3px solid #8ff8e6; outline-offs
   .steam { display: none; }
 }
 
-.desk-front {
-  clip-path: polygon(
-    61.9% 42.2%, 68.7% 42.2%, 68.5% 49.4%, 66.2% 49.6%, 66% 50.7%,
-    74% 52%, 85.4% 49.2%, 85% 63.5%, 81.6% 64%, 81.7% 65.8%,
-    95% 65.8%, 97.8% 60.8%, 98% 49%, 100% 48.6%, 100% 70%, 68% 70%,
-    68% 68%, 77% 66.7%, 78.3% 63.8%, 74% 64.4%, 73.8% 49.7%, 61.9% 50%
-  );
+.desk-front-near {
+  clip-path: polygon(74.2% 50%, 85.2% 49.3%, 85.1% 61.5%, 81.6% 62.2%, 81.8% 65%, 82.4% 65.4%, 82.4% 66%, 78.7% 66%, 78.3% 65.4%, 79.3% 64.8%, 79.4% 62.3%, 74% 63.3%);
+}
+.desk-front-middle {
+  clip-path: polygon(62% 42.1%, 68.6% 42.1%, 68.4% 49.4%, 66% 49.6%, 66.1% 50.8%, 64.5% 50.9%, 64.6% 49.8%, 62% 50%);
 }
 .monitor-glow {
   position: absolute; transform: translate(-50%, -50%);

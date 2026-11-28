@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { dayNumber, officeTimeZone, useTeamPulse } from './useTeamPulse'
-import { desks, presence } from './office'
+import { desks, memberPoint, presence } from './office'
 import './styles.css'
 
 const asset = name => `${import.meta.env.BASE_URL}office/${name}`
@@ -110,7 +110,7 @@ function Office({ members, setDemoStatus }) {
   const [selected, setSelected] = useState(null)
   const trigger = useRef(null)
   const member = members.find(item => item.id === selected)
-  const point = member && desks[member.id]?.point
+  const point = member && memberPoint(member.id, member.status)
 
   function closeCard() {
     setSelected(null)
@@ -124,11 +124,12 @@ function Office({ members, setDemoStatus }) {
       {members.map(({ id, status }) => {
         const pose = desks[id]?.[status]
         if (!pose) return null
-        const [left, bottom, size] = pose
-        return <img key={id} className="sprite" src={asset(`${id}-${status}.png`)} alt=""
-          style={{ left: `${left}%`, top: `${bottom}%`, height: `${size}%` }} />
+        const [left, anchor, size] = pose
+        return <img key={id} className="sprite" data-pose={status} src={asset(`${id}-${status}.png`)} alt=""
+          style={{ left: `${left}%`, top: `${anchor}%`, height: `${size}%` }} />
       })}
-      <img className="desk-front" src={asset('office.webp')} alt="" />
+      <img className="desk-front desk-front-near" src={asset('office.webp')} alt="" />
+      <img className="desk-front desk-front-middle" src={asset('office.webp')} alt="" />
       {members.filter(({ id, status }) => status === 'working' && desks[id]?.monitor).map(({ id }) => {
         const [left, top] = desks[id].monitor
         return <div key={id} className="monitor-glow" style={{ left: `${left}%`, top: `${top}%` }} />
@@ -136,12 +137,13 @@ function Office({ members, setDemoStatus }) {
       <div className="ring-glow ring-front" />
       <div className="ring-glow ring-back" />
       <Brand wall />
-      <div className="neon"><Icon name="coffee" size={65} /></div>
+      <div className="neon"><Icon name="coffee" size={49} /></div>
       <div className="steam"><i /><i /><i /></div>
     </div>
     {members.map(({ id, name, status }) => {
-      if (!desks[id]) return null
-      const [x, y] = desks[id].point
+      const point = memberPoint(id, status)
+      if (!point) return null
+      const [x, y] = point
       const [label, colour] = presence[status]
       return <button key={id} type="button" className="hotspot" style={{ left: `${x}%`, top: `${y}%`, '--status': colour }}
         aria-label={`${name}, ${label}`} aria-expanded={selected === id} aria-controls={selected === id ? 'member-card' : undefined}
