@@ -1,36 +1,36 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { Environment, Html, Lightformer, Line, RoundedBox } from '@react-three/drei'
-import { ACESFilmicToneMapping, CanvasTexture, SRGBColorSpace, Vector3, type Group } from 'three'
+import { ACESFilmicToneMapping, CanvasTexture, Color, Object3D, SRGBColorSpace, Vector3, type Group, type InstancedMesh, type MeshStandardMaterial, type PointLight, type Texture } from 'three'
 import { Character } from './Character'
 import { BehaviorDirector, type Actor, type Member } from './BehaviorDirector'
 import { Floor } from './Floor'
 import { presets, RenderQuality, type Quality } from './RenderQuality'
+import { paintFabric, paintMarble, paintMark, paintOak, paintSkyline, useSurface } from './Surfaces'
 import { amenities, anchors, cabins, room, seats, type Point } from './layout'
 
 const navy = '#233448'
-const wood = '#ae7853'
-const cream = '#e7dacf'
-const teal = '#198880'
+const cream = '#fff5ed'
+const teal = '#168d85'
 const trim = '#142735'
-const cameraPosition: Point = [1.15, 4.05, 12.8]
-const focus = new Vector3(.04, 1.57, -2.75)
+const cameraPosition: Point = [1.15, 3.53, 13.05]
+const focus = new Vector3(-.14, 1.10, -2.9)
 
-function Box({ size, at, colour, glow, opacity = 1 }: {
-  size: Point; at: Point; colour: string; glow?: string; opacity?: number
+function Box({ size, at, colour, glow, opacity = 1, map, roughness = .72, metalness = 0 }: {
+  size: Point; at: Point; colour: string; glow?: string; opacity?: number; map?: Texture; roughness?: number; metalness?: number
 }) {
   return <mesh position={at}>
     <boxGeometry args={size} />
     <meshStandardMaterial color={colour} emissive={glow} emissiveIntensity={glow ? .9 : 0}
-      transparent={opacity < 1} opacity={opacity} depthWrite={opacity === 1} roughness={.72} />
+      transparent={opacity < 1} opacity={opacity} depthWrite={opacity === 1} map={map} roughness={roughness} metalness={metalness} />
   </mesh>
 }
 
-function Soft({ size, at, colour, radius = .08 }: {
-  size: Point; at: Point; colour: string; radius?: number
+function Soft({ size, at, colour, radius = .08, map, roughness = .78 }: {
+  size: Point; at: Point; colour: string; radius?: number; map?: Texture; roughness?: number
 }) {
   return <RoundedBox args={size} position={at} radius={radius} smoothness={3}>
-    <meshStandardMaterial color={colour} roughness={.78} />
+    <meshStandardMaterial color={colour} map={map} roughness={roughness} />
   </RoundedBox>
 }
 
@@ -39,19 +39,67 @@ function Shade({ at, size }: { at: Point; size: [number, number] }) {
     <planeGeometry args={[2, 2]} />
     <shaderMaterial transparent depthWrite={false}
       vertexShader="varying vec2 coords; void main(){ coords = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"
-      fragmentShader="varying vec2 coords; void main(){ float fade = 1.0 - smoothstep(0.10, 0.50, length(coords - 0.5)); gl_FragColor = vec4(0.10, 0.065, 0.05, fade * 0.29); }" />
+      fragmentShader="varying vec2 coords; void main(){ float fade = 1.0 - smoothstep(0.10, 0.50, length(coords - 0.5)); gl_FragColor = vec4(0.10, 0.065, 0.05, fade * 0.38); }" />
   </mesh>
 }
 
-function Plant({ at, size = 1 }: { at: Point; size?: number }) {
+type Instance = { at: Point; size: Point; colour: string; rotation?: Point }
+
+function Batch({ entries, shape = 'box' }: { entries: Instance[]; shape?: 'box' | 'leaf' }) {
+  const mesh = useRef<InstancedMesh>(null)
+  useLayoutEffect(() => {
+    if (!mesh.current) return
+    const dummy = new Object3D()
+    const colour = new Color()
+    entries.forEach((entry, index) => {
+      dummy.position.set(...entry.at)
+      dummy.scale.set(...entry.size)
+      dummy.rotation.set(...(entry.rotation ?? [0, 0, 0]))
+      dummy.updateMatrix()
+      mesh.current!.setMatrixAt(index, dummy.matrix)
+      mesh.current!.setColorAt(index, colour.set(entry.colour))
+    })
+    mesh.current.instanceMatrix.needsUpdate = true
+    if (mesh.current.instanceColor) mesh.current.instanceColor.needsUpdate = true
+    mesh.current.computeBoundingSphere()
+  }, [entries])
+  return <instancedMesh ref={mesh} args={[undefined, undefined, entries.length]}>
+    {shape === 'leaf' ? <sphereGeometry args={[1, 9, 7]} /> : <boxGeometry />}
+    <meshStandardMaterial roughness={.72} />
+  </instancedMesh>
+}
+
+function Plant({ at, size = 1, pot = '#e6d8bf', trailing = false }: { at: Point; size?: number; pot?: string; trailing?: boolean }) {
+  const leaves = useMemo<Instance[]>(() => Array.from({ length: trailing ? 21 : 11 }, (_, i) => {
+    const fall = i >= 11
+    return {
+      at: fall ? [Math.sin(i * 1.7) * .12, .54 - (i - 11) * .11, .245 + Math.sin(i) * .08]
+        : [Math.cos(i * 2.4) * .16, .58 + (i % 6) * .054, Math.sin(i * 2.4) * .18],
+      rotation: [.42 * Math.sin(i), i, .65 * Math.cos(i)],
+      size: fall ? [.09, .16, .038] : [.113, .28 + (i % 3) * .045, .045],
+      colour: ['#284e31', '#4e814d', '#699745', '#357049'][i % 4],
+    }
+  }), [trailing])
   return <group position={at} scale={size}>
-    <mesh position-y={.27}><cylinderGeometry args={[.23, .17, .54, 14]} /><meshStandardMaterial color="#e0b989" /></mesh>
-    {Array.from({ length: 7 }, (_, i) => <mesh key={i} position={[
-      Math.cos(i * 2.4) * .17, .64 + i * .04, Math.sin(i * 2.4) * .17,
-    ]} rotation={[.38 * Math.sin(i), i, .53 * Math.cos(i)]} scale={[.12, .37, .065]}>
-      <sphereGeometry args={[1, 10, 8]} />
-      <meshStandardMaterial color={['#48775b', '#659260', '#34745e'][i % 3]} />
-    </mesh>)}
+    <mesh position-y={.25}><cylinderGeometry args={[.23, .18, .49, 16]} /><meshStandardMaterial color={pot} roughness={.38} /></mesh>
+    <mesh position-y={.495}><cylinderGeometry args={[.206, .206, .021, 16]} /><meshStandardMaterial color="#4c392a" /></mesh>
+    <Batch entries={leaves} shape="leaf" />
+  </group>
+}
+
+function Mug({ at, colour = '#dcefea' }: { at: Point; colour?: string }) {
+  return <group position={at}>
+    <mesh><cylinderGeometry args={[.054, .045, .10, 14]} /><meshStandardMaterial color={colour} roughness={.29} /></mesh>
+    <mesh position={[0, .0505, 0]} rotation-x={-Math.PI / 2}><circleGeometry args={[.043, 16]} /><meshBasicMaterial color="#4e3428" /></mesh>
+    <mesh position={[.055, 0, 0]}><torusGeometry args={[.025, .009, 6, 10]} /><meshStandardMaterial color={colour} roughness={.29} /></mesh>
+  </group>
+}
+
+function Can({ at, colour }: { at: Point; colour: string }) {
+  return <group position={at}>
+    <mesh><cylinderGeometry args={[.035, .035, .12, 10]} /><meshStandardMaterial color={colour} metalness={.30} roughness={.31} /></mesh>
+    <mesh position-y={.062}><cylinderGeometry args={[.033, .033, .008, 10]} /><meshStandardMaterial color="#d8e0db" metalness={.54} roughness={.32} /></mesh>
+    <Box size={[.023,.052,.012]} at={[0, .006, .030]} colour="#e2e5ca" />
   </group>
 }
 
@@ -63,76 +111,126 @@ function Chair({ at, facing = 0, actor }: { at: Point; facing?: number; actor?: 
   return <group ref={chair} position={at} rotation-y={facing}>
     <Shade at={[0, 0, 0]} size={[.46, .43]} />
     <Soft size={[.61, .10, .55]} at={[0, .47, 0]} colour={navy} />
-    <Soft size={[.62, .57, .12]} at={[0, .77, .25]} colour={navy} />
+    <Soft size={[.62, .57, .12]} at={[0, .77, .25]} colour="#202735" radius={.055} />
+    <Soft size={[.50, .45, .028]} at={[0, .77, .318]} colour="#324055" radius={.012} />
+    {[-.34, .34].map(x => <group key={x}>
+      <Soft size={[.075,.09,.33]} at={[x,.70,.03]} colour="#273541" radius={.028} />
+      <Box size={[.035,.25,.041]} at={[x,.57,.06]} colour="#263640" />
+    </group>)}
     <Box size={[.09, .38, .09]} at={[0, .24, 0]} colour={trim} />
     <Box size={[.54, .07, .09]} at={[0, .08, 0]} colour={trim} />
     <Box size={[.09, .07, .54]} at={[0, .08, 0]} colour={trim} />
   </group>
 }
 
-function Desk({ at, active, onSelect }: { at: Point; active: boolean; onSelect?: () => void }) {
-  const screen = useRef<Group>(null)
+function Desk({ at, active, cabinet, oak, mark, reducedMotion, onSelect }: {
+  at: Point; active: boolean; cabinet: boolean; oak: Texture; mark: Texture; reducedMotion: boolean; onSelect?: () => void
+}) {
+  const screen = useRef<MeshStandardMaterial>(null)
   useFrame(({ clock }) => {
-    if (screen.current && active) screen.current.position.y = Math.sin(clock.elapsedTime * 1.3) * .014
+    if (screen.current) screen.current.emissiveIntensity = active
+      ? 1.05 + (reducedMotion ? 0 : Math.sin(clock.elapsedTime * 1.25) * .18) : 0
   })
   return <group position={at} onClick={event => { if (onSelect) { event.stopPropagation(); onSelect() } }}>
     <Shade at={[0, 0, .2]} size={[1.12, .91]} />
-    <Soft size={[1.78, .105, .94]} at={[0, .82, 0]} colour={cream} radius={.045} />
-    {[-.73, .73].map(x => <Box key={x} size={[.075, .77, .72]} at={[x, .39, 0]} colour={navy} />)}
-    <Soft size={[.63, .38, .066]} at={[.11, 1.17, -.15]} colour={navy} radius={.032} />
-    <Box size={[.53, .28, .01]} at={[.11, 1.17, -.113]} colour={active ? '#329bad' : '#17212c'} glow={active ? '#269aaf' : undefined} />
-    {active && <pointLight position={[.11, 1.16, .14]} color="#78eeff" intensity={.31} distance={1.05} />}
-    {active && <group ref={screen}>
-      {[0, 1, 2].map(i => <Box key={i} size={[.21 - i * .03, .013, .008]}
-        at={[.02, 1.23 - i * .06, -.104]} colour="#77d7d3" glow="#52aba8" />)}
-    </group>}
-    <Box size={[.08, .19, .08]} at={[.11, .94, -.15]} colour={navy} />
-    <Soft size={[.39, .027, .14]} at={[.12, .887, .24]} colour={navy} radius={.012} />
-    <Soft size={[.10, .08, .10]} at={[.56, .915, .21]} colour={teal} radius={.025} />
-    <Plant at={[-.64, .87, -.27]} size={.38} />
+    <Soft size={[1.78, .105, .94]} at={[0, .82, 0]} colour={cabinet ? '#f5e7cf' : cream} map={cabinet ? oak : undefined} roughness={.41} radius={.048} />
+    {[-.73, .73].map(x => <Soft key={x} size={[.075, .77, .72]} at={[x, .39, 0]} colour={cabinet ? '#534335' : '#e6ded7'} radius={.022} />)}
+    <Box size={[1.38,.17,.06]} at={[0,.67,-.34]} colour={cabinet ? '#695040' : '#b8aca1'} />
+    <Soft size={[.68, .40, .067]} at={[.11, 1.17, -.15]} colour="#24333e" radius={.033} roughness={.31} />
+    <mesh position={[.11,1.17,-.114]}>
+      <planeGeometry args={[.592,.318]} />
+      <meshStandardMaterial ref={screen} color={active ? '#18414d' : '#111b22'} emissive={active ? '#195875' : '#000000'} roughness={.28} />
+    </mesh>
+    {active && <mesh position={[.11,1.174,-.112]}>
+      <planeGeometry args={[.200,.224]} />
+      <meshBasicMaterial map={mark} toneMapped={false} transparent depthWrite={false} />
+    </mesh>}
+    <Soft size={[.092, .19, .070]} at={[.11, .94, -.15]} colour="#3a4651" radius={.022} />
+    <Soft size={[.25,.026,.15]} at={[.11,.888,-.11]} colour="#414c55" radius={.012} />
+    <Soft size={[.39, .027, .14]} at={[.12, .887, .22]} colour="#303c48" radius={.012} />
+    <Batch entries={Array.from({length: 24}, (_, i) => ({
+      at: [-.038 + i % 8 * .046, .905, .184 + Math.floor(i / 8) * .036],
+      size: [.033,.008,.024], colour: '#778793',
+    }))} />
+    <Soft size={[.068,.031,.105]} at={[.39,.895,.24]} colour="#354650" radius={.02} />
+    <Soft size={[.21,.021,.16]} at={[-.42,.89,.25]} colour="#cca978" radius={.009} />
+    <Box size={[.17,.007,.135]} at={[-.42,.905,.25]} colour="#ddd3be" />
+    <Mug at={[.60,.925,.24]} colour={cabinet ? '#a5d1ce' : '#223e4b'} />
+    {!cabinet && <Can at={[.73,.93,-.22]} colour="#419887" />}
+    <Plant at={[-.66, .874, -.27]} size={.38} pot="#ede1cd" />
+    {!cabinet && <Plant at={[-.70, .013, -.25]} size={.85} pot="#f3f1eb" trailing />}
   </group>
 }
 
-function Cabin({ x, z }: { x: number; z: number }) {
+function Cabin({ x, z, oak, mark }: { x: number; z: number; oak: Texture; mark: Texture }) {
   return <group position={[x, 0, z]}>
-    <Box size={[3.65, .023, 3.05]} at={[0, .014, 0]} colour="#9d6f57" />
-    <Box size={[3.65, .10, 3.05]} at={[0, 3.10, 0]} colour={navy} opacity={.45} />
+    <Box size={[3.65, .023, 3.05]} at={[0, .014, 0]} colour="#c5a07e" map={oak} roughness={.53} />
+    <Soft size={[3.65, .10, 3.05]} at={[0, 3.10, 0]} colour="#33414a" radius={.03} />
+    <Box size={[3.42,.022,.06]} at={[0,3.032,.71]} colour="#ffe5ba" glow="#ffc880" />
     {[-1.79, 1.79].map(side => <group key={side}>
-      <Box size={[.052, 2.93, 2.96]} at={[side, 1.61, 0]} colour="#8cdee6" opacity={.13} />
-      {[-1.49, 1.49].map(end => <Box key={end} size={[.065, 3.05, .065]} at={[side, 1.56, end]} colour={trim} />)}
+      <Box size={[.043, 2.93, 2.96]} at={[side, 1.61, 0]} colour="#9fced4" opacity={.11} roughness={.10} metalness={.20} />
+      {[-1.49, 1.49].map(end => <Box key={end} size={[.065, 3.05, .065]} at={[side, 1.56, end]} colour="#222b34" metalness={.58} roughness={.28} />)}
     </group>)}
-    <Box size={[2.40, 2.77, .045]} at={[-.56, 1.53, 1.48]} colour="#a0edf1" opacity={.15} />
-    <Box size={[.075, 2.95, .075]} at={[.66, 1.52, 1.48]} colour={trim} />
-    <Box size={[3.62, .07, .07]} at={[0, 3.04, 1.48]} colour={trim} />
-    <Box size={[1.3, 1.38, .24]} at={[-.94, .69, -1.27]} colour={wood} />
-    {[.32, .69, 1.06].map(y => <Box key={y} size={[1.32, .06, .34]} at={[-.94, y, -1.14]} colour={cream} />)}
+    <Box size={[2.40, 2.77, .037]} at={[-.56, 1.53, 1.48]} colour="#a0e1df" opacity={.115} roughness={.13} metalness={.28} />
+    <Box size={[.075, 2.95, .075]} at={[.66, 1.52, 1.48]} colour="#27323b" />
+    <Box size={[3.62, .07, .07]} at={[0, 3.04, 1.48]} colour="#252e35" />
+    <Box size={[2.41,.06,.06]} at={[-.55,1.07,1.48]} colour="#35454f" />
+    <Soft size={[.050,.33,.09]} at={[.58,1.23,1.52]} colour="#617480" radius={.018} />
+    <Box size={[1.30, 1.87, .24]} at={[-.94, .94, -1.30]} colour="#bb916d" map={oak} />
+    {[.28, .72, 1.16, 1.60].map(y => <group key={y}>
+      <Soft size={[1.32, .050, .31]} at={[-.94, y, -1.17]} colour="#d4ab83" map={oak} radius={.012} />
+      <Box size={[1.23,.011,.015]} at={[-.94,y+.40,-1.041]} colour="#ffe9bc" glow="#ffc789" />
+    </group>)}
+    <Batch entries={Array.from({length: 31}, (_, i) => {
+      const book = i % 8, row = Math.floor(i / 8), height = .17 + (i * 13 % 11) * .014
+      return {at: [-1.48 + book * .145, .308 + row * .44 + height / 2, -1.079],
+        size: [.097 + (i % 3) * .009, height, .101],
+        colour: ['#8d5f50','#335f6c','#8a8059','#d0b190','#566d63','#5c5b70'][i % 6]}
+    })} />
+    <Plant at={[-1.45,1.87,-1.11]} size={.38} pot="#bda58f" trailing />
+    <mesh position={[.64, 2.13, -2.03]}>
+      <planeGeometry args={[.62,.66]} /><meshBasicMaterial map={mark} transparent toneMapped={false} depthWrite={false} />
+    </mesh>
+    <pointLight position={[.05, 2.71, -.20]} color="#ffbf81" intensity={12.0} distance={4.1} />
   </group>
 }
 
-function Furnishings() {
+function Furnishings({ oak, fabric, marble }: { oak: Texture; fabric: Texture; marble: Texture }) {
   return <>
+    <mesh position={[-6.88,.013,2.05]} rotation-x={-Math.PI / 2} scale={[2.10,1.55,1]}>
+      <circleGeometry args={[1,52]} /><meshStandardMaterial color="#97877a" map={fabric} roughness={1} />
+    </mesh>
     <group position={amenities.sofa}>
       <Shade at={[0, 0, 0]} size={[1.88, .87]} />
-      <Soft size={[3.3, .42, 1.18]} at={[0, .28, 0]} colour="#156c6b" />
-      <Soft size={[3.3, .63, .23]} at={[0, .59, .49]} colour={teal} />
-      {[-1.52, 1.52].map(x => <Soft key={x} size={[.25, .49, 1.06]} at={[x, .49, .06]} colour={teal} />)}
-      {[-.91, 0, .91].map(x => <Soft key={x} size={[.83, .18, .85]} at={[x, .50, -.06]} colour="#27998d" />)}
-      <Soft size={[.46, .39, .19]} at={[-.92, .76, .36]} colour="#ddac77" />
+      <Soft size={[3.3, .43, 1.18]} at={[0, .28, 0]} colour="#126760" map={fabric} radius={.15} />
+      <Soft size={[3.28, .58, .25]} at={[0, .61, .46]} colour={teal} map={fabric} radius={.10} />
+      {[-1.43, 1.49].map(x => <Soft key={x} size={[.29, .47, 1.12]} at={[x, .52, .02]} colour="#24958a" map={fabric} radius={.13} />)}
+      {[-.91, 0, .91].map(x => <group key={x}>
+        <Soft size={[.84, .19, .86]} at={[x, .51, -.073]} colour="#2baca1" map={fabric} radius={.075} />
+        <Soft size={[.80,.35,.13]} at={[x,.70,.326]} colour="#31a9a1" map={fabric} radius={.055} />
+      </group>)}
+      {([[-1.02,.88,.29,'#d8ad83'],[-.56,.86,.31,'#b9c0bb'],[.9,.87,.30,'#e2b487']] as const).map(([x,y,z,colour], i) =>
+        <group key={x} position={[x,y,z]} rotation-z={i % 2 ? .20 : -.22}>
+          <Soft size={[.41,.42,.18]} at={[0,0,0]} colour={colour} map={fabric} radius={.08} />
+        </group>)}
     </group>
     <group position={amenities.loungeTable}>
       <Shade at={[0, 0, 0]} size={[.85, .67]} />
-      <mesh position-y={.43}><cylinderGeometry args={[.74, .74, .09, 36]} /><meshStandardMaterial color="#d2a47e" /></mesh>
+      <mesh position-y={.43}><cylinderGeometry args={[.74, .74, .09, 36]} /><meshStandardMaterial map={marble} color="#fffbf2" roughness={.22} /></mesh>
       <Box size={[.15, .39, .15]} at={[0, .21, 0]} colour={navy} />
-      <Plant at={[.29, .48, .10]} size={.37} />
+      <Plant at={[.32, .477, -.18]} size={.46} pot="#667864" />
+      <Soft size={[.36,.037,.25]} at={[-.24,.496,.11]} colour="#304351" radius={.018} />
+      <Soft size={[.29,.033,.23]} at={[-.19,.532,.08]} colour="#cfaf79" radius={.014} />
+      <Mug at={[.23,.527,.24]} colour="#284654" />
     </group>
     <mesh position={[amenities.beanBag[0], .30, amenities.beanBag[2]]} scale={[.52, .31, .50]}>
-      <sphereGeometry args={[1, 22, 12]} /><meshStandardMaterial color="#886e9a" />
+      <sphereGeometry args={[1, 22, 12]} /><meshStandardMaterial color="#5a6070" map={fabric} roughness={.98} />
     </mesh>
     <group position={amenities.coffee}>
-      <Soft size={[2.85, .89, .79]} at={[0, .45, 0]} colour="#855839" />
-      <Soft size={[2.95, .11, .86]} at={[0, .91, 0]} colour="#d8b58e" radius={.045} />
+      <Soft size={[2.85, .89, .79]} at={[0, .45, 0]} colour="#cfaa81" map={oak} />
+      <Soft size={[2.95, .11, .86]} at={[0, .91, 0]} colour="#faf1df" map={marble} roughness={.34} radius={.045} />
       {[-.95, 0, .95].map(x => <group key={x}>
-        <Box size={[.86, .72, .034]} at={[x, .46, .407]} colour="#a1714f" />
+        <Box size={[.86, .72, .034]} at={[x, .46, .407]} colour="#cdac84" map={oak} />
         <Box size={[.24, .034, .034]} at={[x, .72, .436]} colour="#d7b27c" />
       </group>)}
       <group position-x={.64}>
@@ -143,6 +241,21 @@ function Furnishings() {
         <Box size={[.21, .06, .11]} at={[-.04, 1.18, .19]} colour="#354a51" />
         <Soft size={[.14, .15, .13]} at={[-.04, 1.07, .23]} colour={cream} radius={.032} />
       </group>
+      <Mug at={[-.46,1.02,.15]} colour="#efe4d1" />
+      <Mug at={[-.65,1.02,.09]} colour="#d1dfd1" />
+      <Soft size={[.31,.46,.35]} at={[-1.01,1.16,-.01]} colour="#e1ded7" radius={.045} />
+      <mesh position={[-1.01,1.56,-.01]}>
+        <cylinderGeometry args={[.137,.137,.30,16]} /><meshPhysicalMaterial color="#71afcb" opacity={.72} transparent roughness={.21} clearcoat={1} />
+      </mesh>
+      <Box size={[.20,.09,.015]} at={[-1.01,1.16,.168]} colour="#6b8291" />
+      <Plant at={[1.27,.97,-.18]} size={.39} pot="#ede9db" trailing />
+      {[1.98,2.48].map(y => <group key={y} position={[-.55,y,-1.09]}>
+        <Soft size={[1.59,.07,.29]} at={[0,0,0]} colour="#ad7747" map={oak} radius={.019} />
+        <Box size={[1.49,.017,.021]} at={[0,-.042,.12]} colour="#ffe3ae" glow="#ffbc7b" />
+        <Mug at={[-.49,.078,.02]} colour="#ede2cd" />
+        <Mug at={[-.28,.078,.02]} colour="#9caf9b" />
+        <Plant at={[.50,.037,-.02]} size={.46} pot="#d6c7ae" trailing />
+      </group>)}
       <pointLight position={[0, 1.64, .52]} intensity={2.5} distance={3.5} color="#ffd9a3" />
     </group>
     <group position={amenities.fridge}>
@@ -160,7 +273,7 @@ function Furnishings() {
     <group position={amenities.meeting}>
       <Soft size={[3.95, .02, 2.95]} at={[0, .01, 0]} colour="#345254" radius={.008} />
       <Shade at={[0, 0, .1]} size={[1.7, 1.1]} />
-      <Soft size={[2.67, .12, 1.24]} at={[0, .82, 0]} colour={wood} radius={.055} />
+      <Soft size={[2.67, .12, 1.24]} at={[0, .82, 0]} colour="#dfae82" map={oak} roughness={.42} radius={.055} />
       {[-.94, .94].map(x => <Box key={x} size={[.12, .78, .62]} at={[x, .4, 0]} colour={navy} />)}
       <Plant at={[.32, .9, -.19]} size={.48} />
       {[-.83, .82].map(x => <Soft key={x} size={[.30, .026, .24]} at={[x, .9, .25]} colour="#edf0d9" radius={.01} />)}
@@ -188,10 +301,47 @@ function Wordmark() {
     return map
   }, [])
   useEffect(() => () => texture.dispose(), [texture])
-  return <mesh position={[-1.1, 2.70, -6.14]}>
-    <planeGeometry args={[2.75, .92]} />
+  return <mesh position={[-.80, 2.98, -6.12]}>
+    <planeGeometry args={[3.6, 1.20]} />
     <meshBasicMaterial map={texture} transparent depthWrite={false} toneMapped={false} />
   </mesh>
+}
+
+function RingLights() {
+  const warm = useMemo(() => new Color().setRGB(2.6, 1.67, .95), [])
+  return <>
+    {([[4.70,3.60,2.35,1.42], [3.25,3.61,-1.13,1.03], [-5.85,3.64,-2.0,.83]] as const).map(([x,y,z,r]) =>
+      <group key={x} position={[x,y,z]}>
+        <mesh position-y={.045} rotation-x={-Math.PI / 2}>
+          <torusGeometry args={[r,.091,8,56]} /><meshStandardMaterial color="#2e343a" roughness={.35} metalness={.55} />
+        </mesh>
+        <mesh rotation-x={-Math.PI / 2}>
+          <torusGeometry args={[r,.048,8,56]} /><meshBasicMaterial color={warm} />
+        </mesh>
+        {[-.68,.68].map(offset => <Box key={offset} size={[.025,.65,.025]} at={[offset*r,.34,0]} colour="#3c3d3e" />)}
+      </group>)}
+  </>
+}
+
+function Neon({ reducedMotion }: { reducedMotion: boolean }) {
+  const light = useRef<PointLight>(null)
+  useFrame(({ clock }) => {
+    if (light.current) light.current.intensity = 4.1 + (reducedMotion ? 0 : .90 * Math.sin(clock.elapsedTime * 1.5))
+  })
+  const drawing: Point[][] = [
+    [[-.33,.04,0],[.28,.04,0],[.27,-.12,0],[.18,-.25,0],[0,-.30,0],[-.20,-.25,0],[-.31,-.12,0],[-.33,.04,0]],
+    [[.28,.02,0],[.44,.02,0],[.51,-.06,0],[.46,-.15,0],[.25,-.16,0]],
+    [[-.42,-.37,0],[.52,-.37,0]],
+    [[-.15,.14,0],[-.21,.22,0],[-.13,.31,0],[-.17,.39,0]],
+    [[.09,.14,0],[.03,.22,0],[.11,.31,0],[.07,.39,0]],
+  ]
+  return <group position={[2.03,2.90,-6.13]}>
+    {drawing.map((points, i) => <group key={i}>
+      <Line points={points} color="#ff8a2b" lineWidth={12} opacity={.15} transparent toneMapped={false} />
+      <Line points={points} color="#ffe3a1" lineWidth={3.4} toneMapped={false} />
+    </group>)}
+    <pointLight ref={light} position={[0,0,.20]} intensity={4.1} distance={2.3} color="#ffa856" />
+  </group>
 }
 
 const debugPins = [
@@ -245,6 +395,15 @@ function Studio({ members, onSelect, reducedMotion, debug, quality }: {
   members: Member[]; onSelect: (id: string) => void; reducedMotion: boolean; debug: boolean; quality: Quality
 }) {
   const [director] = useState(() => new BehaviorDirector())
+  const oak = useSurface(1024, 1024, paintOak)
+  const fabric = useSurface(1024, 1024, paintFabric)
+  const marble = useSurface(1024, 1024, paintMarble)
+  const skyline = useSurface(2048, 1024, paintSkyline)
+  const mark = useSurface(256, 256, paintMark)
+  const slats = useMemo<Instance[]>(() => Array.from({length:49}, (_, i) => ({
+    at: [-5.05 + i * .196, 1.94, -6.34], size: [.150,3.80,.115],
+    colour: ['#926140','#a3704a','#845332','#996645'][i % 4],
+  })), [])
   useFrame((_, delta) => director.update(members, delta), -1)
   const next = useRef(new Vector3())
   useFrame(({ camera, pointer }, delta) => {
@@ -267,72 +426,61 @@ function Studio({ members, onSelect, reducedMotion, debug, quality }: {
     <directionalLight position={[10, 5, -3]} intensity={1.2} color="#bedcff" />
     <Floor reflection={presets[quality].reflection} />
     <Box size={[room.width, .18, room.depth]} at={[0, -.11, -.15]} colour="#70513e" />
-    <Box size={[22.2, .15, 17.3]} at={[0, 4.43, 1.92]} colour="#2c3a43" glow="#151a21" />
-    {[-5.5, -3.8, -2.1, -.4, 1.3, 3, 4.7, 6.4, 8.1].map(z => <group key={z}>
-      <Box size={[21.7, .19, .17]} at={[0, 4.28, z]} colour="#41464a" />
-      <Box size={[1.8, .019, .085]} at={[-6.6, 4.175, z]} colour="#ffc894" glow="#f6a864" />
-      <Box size={[1.8, .019, .085]} at={[6.3, 4.175, z]} colour="#ffc894" glow="#f6a864" />
-    </group>)}
-    <Box size={[room.width, room.height, .21]} at={[0, room.height / 2, -6.56]} colour={trim} />
-    <Box size={[.2, room.height, room.depth]} at={[-10.49, room.height / 2, -.15]} colour="#293a4b" />
-    {Array.from({ length: 46 }, (_, i) => <Box key={i} size={[.103, 3.48, .12]}
-      at={[-5.4 + i * .24, 1.77, -6.35]} colour={i % 3 === 0 ? '#996345' : '#74523e'} />)}
-    <group position={[10.42, 0, -1.01]}>
-      <Box size={[.043, 3.05, 10.5]} at={[0, 1.86, 0]} colour="#87b5cf" glow="#253d57" opacity={.53} />
-      {Array.from({ length: 8 }, (_, i) => <Box key={i} size={[.12, 3.35, .065]} at={[0, 1.85, -5.22 + i * 1.49]} colour={trim} />)}
-      {[.29, 2.25, 3.49].map(y => <Box key={y} size={[.13, .1, 10.6]} at={[0, y, 0]} colour={trim} />)}
-
-    </group>
-    <group position={[7.42, 1.85, -6.39]}>
-      <Box size={[5.34, 2.9, .045]} at={[0, 0, 0]} colour="#719ab9" glow="#335b80" />
-      {Array.from({ length: 14 }, (_, i) => {
-        const height = .44 + (i * 7 % 13) * .085
-        return <Box key={i} size={[.36, height, .035]} at={[-2.4 + i * .37, -1.4 + height / 2, .036]} colour={i % 3 ? '#406887' : '#567798'} />
-      })}
-      {[-2.7, -1.34, 0, 1.34, 2.7].map(x => <Box key={x} size={[.08, 2.98, .07]} at={[x, 0, .07]} colour={trim} />)}
-      {[-1.44, .42, 1.44].map(y => <Box key={y} size={[5.46, .08, .077]} at={[0, y, .07]} colour={trim} />)}
-    </group>
-    {cabins.map(cabin => <Cabin key={cabin.x} {...cabin} />)}
-    <Furnishings />
-    {([-9.2, -4.7, .2, 5.8, 9.5] as const).map((x, i) =>
-      <Plant key={x} at={[x, 0, [-2.1, 3.5, -2.85, -5.9, 2.6][i]]} size={1.1} />)}
-    {([[-9, 3.02, -.7], [-2.62, 3.05, -4.9], [4.7, 3.02, -4.9], [9.6, 3.02, -3.2], [9.6, 3.04, -.55]] as Point[]).map(at =>
-      <group key={at.join(',')} position={at}>
-        <Plant at={[0, 0, 0]} size={.62} />
-        <Box size={[.023, .61, .023]} at={[0, .45, 0]} colour={trim} />
-        {Array.from({ length: 7 }, (_, index) => <mesh key={index}
-          position={[Math.sin(index * 1.9) * .10, .19 - index * .086, .14]}
-          rotation-z={Math.sin(index * 2.1) * .68} scale={[.07, .13, .043]}>
-          <sphereGeometry args={[1, 9, 6]} /><meshStandardMaterial color={index % 2 ? '#529877' : '#37775f'} />
-        </mesh>)}
+    <Box size={[22.2,.15,17.3]} at={[0,4.43,1.92]} colour="#23282e" glow="#242930" />
+    {[-5.5,-3.8,-2.1,-.4,1.3,3,4.7,6.4,8.1].map(z => <group key={z}>
+      <Box size={[21.7,.175,.185]} at={[0,4.28,z]} colour="#37393a" roughness={.42} metalness={.35} />
+      {[-6.6,6.3].map(x => <group key={x} position={[x,4.14,z+.13]}>
+        <Soft size={[2.36,.061,.11]} at={[0,0,0]} colour="#171f28" radius={.024} />
+        <Box size={[2.29,.015,.077]} at={[0,-.036,0]} colour="#fff1d3" glow="#ffc98c" />
       </group>)}
-    {[[-5.5, 3.3, -3.5], [4.3, 3.35, .3]].map(([x, y, z]) => <group key={x} position={[x, y, z]}>
-      <mesh rotation-x={-Math.PI / 2}>
-        <torusGeometry args={[1.04, .045, 10, 48]} /><meshBasicMaterial color="#ffe3ae" />
-      </mesh>
-      <Box size={[.033, .34, .033]} at={[0, .21, 0]} colour={trim} />
     </group>)}
+    {[-2.55,5.36].map(x => <group key={x} position={[x,4.08,-.4]} rotation-x={Math.PI/2}>
+      <mesh><cylinderGeometry args={[.16,.16,11.85,18]} /><meshStandardMaterial color="#455158" metalness={.64} roughness={.4} /></mesh>
+      {[-5.4,-3.8,-2.2,-.6,1,2.6,4.2,5.75].map(y => <mesh key={y} position-y={y}>
+        <cylinderGeometry args={[.171,.171,.041,18]} /><meshStandardMaterial color="#667078" metalness={.6} roughness={.39} />
+      </mesh>)}
+    </group>)}
+    <Box size={[room.width,room.height,.21]} at={[0,room.height / 2,-6.56]} colour="#434048" />
+    <Box size={[.2,room.height,room.depth]} at={[-10.49,room.height / 2,-.15]} colour="#43434a" />
+    <Box size={[10.1,3.88,.10]} at={[-.34,1.94,-6.41]} colour="#615047" map={oak} />
+    <Batch entries={slats} />
+    <group position={[10.42,0,-1.01]}>
+      <mesh position={[.072,2.16,0]} rotation-y={-Math.PI/2}>
+        <planeGeometry args={[10.56,4.13]} /><meshBasicMaterial map={skyline} color="#e1eeff" toneMapped={false} />
+      </mesh>
+      <Box size={[.043,4.12,10.5]} at={[0,2.16,0]} colour="#8ec4d6" opacity={.12} roughness={.15} metalness={.20} />
+      {Array.from({length:8},(_,i) => <Box key={i} size={[.12,4.25,.073]} at={[0,2.155,-5.22+i*1.49]} colour="#26313a" metalness={.44} roughness={.31} />)}
+      {[.09,3.62,4.245].map(y => <Box key={y} size={[.13,.078,10.60]} at={[0,y,0]} colour="#26313a" />)}
+    </group>
+    <group position={[7.52,2.14,-6.33]}>
+      <mesh><planeGeometry args={[5.38,4.14]} /><meshBasicMaterial map={skyline} toneMapped={false} /></mesh>
+      <Box size={[5.38,4.12,.028]} at={[0,0,.031]} colour="#9ecbe0" opacity={.09} roughness={.14} metalness={.17} />
+      {[-2.7,-1.34,0,1.34,2.7].map(x => <Box key={x} size={[.073,4.20,.08]} at={[x,0,.071]} colour="#26313a" metalness={.35} roughness={.33} />)}
+      {[-2.06,1.48,2.08].map(y => <Box key={y} size={[5.45,.083,.080]} at={[0,y,.076]} colour="#26313a" />)}
+    </group>
+    {cabins.map(cabin => <Cabin key={cabin.x} {...cabin} oak={oak} mark={mark} />)}
+    <Furnishings oak={oak} fabric={fabric} marble={marble} />
+    {([-9.2,-4.7,.2,5.8,9.5] as const).map((x,i) =>
+      <Plant key={x} at={[x,0,[-2.1,3.5,-2.85,-5.9,2.6][i]]}
+        size={i === 1 ? 1.38 : 1.13} pot={i > 1 ? '#f1eee6' : '#d9c7ae'} trailing={i > 1} />)}
+    {([[-9,3.02,-.7],[-2.62,3.05,-4.9],[4.7,3.02,-4.9],[9.6,3.02,-3.2],[9.6,3.04,-.55]] as Point[]).map(at =>
+      <group key={at.join(',')} position={at}>
+        <Plant at={[0,0,0]} size={.67} pot="#b9ac94" trailing />
+        <Box size={[.022,.70,.022]} at={[0,.52,0]} colour="#5b5049" />
+      </group>)}
+    <RingLights />
     <Wordmark />
     {[-2.3, -1.8, -1.3, -.8, -.3, .2, .7, 1.2, 1.7, 2.2].map(z =>
       <Box key={z} size={[.07, 1.6, .09]} at={[-10.34, 2.12, z]} colour="#865a44" />)}
     <pointLight position={[-8.65, 2.7, 1.30]} intensity={6} distance={5} color="#ffbe8e" />
-    <group position={[1.76, 2.8, -6.13]}>
-      {([
-        [[-.33,.04,0],[.28,.04,0],[.27,-.12,0],[.18,-.25,0],[0,-.30,0],[-.20,-.25,0],[-.31,-.12,0],[-.33,.04,0]],
-        [[.28,.02,0],[.44,.02,0],[.51,-.06,0],[.46,-.15,0],[.25,-.16,0]],
-        [[-.42,-.37,0],[.52,-.37,0]],
-        [[-.15,.14,0],[-.21,.22,0],[-.13,.31,0],[-.17,.39,0]],
-        [[.09,.14,0],[.03,.22,0],[.11,.31,0],[.07,.39,0]],
-      ] as Point[][]).map((points, i) => <Line key={i} points={points} color="#ffdc92" lineWidth={4.5} toneMapped={false} />)}
-      <pointLight position={[0, 0, .19]} intensity={1.7} distance={1.8} color="#ffad57" />
-    </group>
+    <Neon reducedMotion={reducedMotion} />
     {debug && <DebugScene director={director} />}
     {seats.map(({ id, desk }) => {
       const member = members.find(person => person.id === id)
       const active = member?.status === 'working'
       const actor = director.actors[id]
       return <group key={id}>
-        <Desk at={desk} active={active} onSelect={member ? () => onSelect(id) : undefined} />
+        <Desk at={desk} active={active} cabinet={id === 'dev' || id === 'arjun'} oak={oak} mark={mark} reducedMotion={reducedMotion} onSelect={member ? () => onSelect(id) : undefined} />
         <Chair at={anchors.desks[id].seat} actor={actor} />
         <Character id={id} actor={actor} reducedMotion={reducedMotion} onSelect={() => onSelect(id)} />
       </group>
@@ -357,7 +505,7 @@ export function OfficeScene({ members, onSelect, debug = false, quality, onFps }
     }
   }, [])
   return <Canvas dpr={presets[quality].dpr} gl={{ toneMapping: ACESFilmicToneMapping }} resize={{ offsetSize: true }} frameloop={hidden ? 'never' : 'always'}
-    camera={{ position: cameraPosition, fov: 48, near: .1, far: 70 }}
+    camera={{ position: cameraPosition, fov: 49, near: .1, far: 70 }}
     fallback={<p className="office-fallback">The 3D office needs WebGL. You can still use the team controls.</p>}>
     <Studio members={members} onSelect={onSelect} reducedMotion={reducedMotion} debug={debug} quality={quality} />
     <RenderQuality quality={quality} onFps={onFps} />

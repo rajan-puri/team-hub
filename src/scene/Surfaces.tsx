@@ -1,0 +1,131 @@
+import { useEffect, useMemo } from 'react'
+import { CanvasTexture, SRGBColorSpace } from 'three'
+
+type Paint = (context: CanvasRenderingContext2D, width: number, height: number) => void
+
+export function useSurface(width: number, height: number, paint: Paint) {
+  const texture = useMemo(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    paint(canvas.getContext('2d')!, width, height)
+    const map = new CanvasTexture(canvas)
+    map.colorSpace = SRGBColorSpace
+    map.anisotropy = 4
+    return map
+  }, [width, height, paint])
+  useEffect(() => () => texture.dispose(), [texture])
+  return texture
+}
+
+function noise(seed: number) {
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    return seed / 4294967296
+  }
+}
+
+export const paintOak: Paint = (ctx, w, h) => {
+  const random = noise(296)
+  const base = ctx.createLinearGradient(0, 0, 0, h)
+  base.addColorStop(0, '#b47e4c')
+  base.addColorStop(.53, '#92603b')
+  base.addColorStop(1, '#a56a43')
+  ctx.fillStyle = base
+  ctx.fillRect(0, 0, w, h)
+  for (let i = 0; i < 950; i++) {
+    const x = random() * w, y = random() * h, length = 10 + random() * 280
+    ctx.fillStyle = i % 2 ? '#edbf8924' : '#48291924'
+    ctx.fillRect(x, y, length, .5 + random() * 1.2)
+  }
+}
+
+export const paintFabric: Paint = (ctx, w, h) => {
+  const random = noise(84)
+  ctx.fillStyle = '#a8afac'
+  ctx.fillRect(0, 0, w, h)
+  for (let x = 0; x < w; x += 2) {
+    ctx.fillStyle = x % 4 === 0 ? '#ffffff25' : '#141c2230'
+    ctx.fillRect(x, 0, 1, h)
+  }
+  for (let y = 0; y < h; y += 2) {
+    ctx.fillStyle = y % 4 === 0 ? '#13272322' : '#ffffff36'
+    ctx.fillRect(0, y, w, 1)
+  }
+  for (let i = 0; i < 8000; i++) {
+    ctx.fillStyle = i % 2 ? '#18232233' : '#ffffff37'
+    ctx.fillRect(random() * w, random() * h, random() * 3, .6)
+  }
+}
+
+export const paintMarble: Paint = (ctx, w, h) => {
+  const random = noise(4)
+  ctx.fillStyle = '#e9e0cf'
+  ctx.fillRect(0, 0, w, h)
+  for (let i = 0; i < 40; i++) {
+    const y = random() * h
+    ctx.beginPath()
+    ctx.moveTo(-30, y)
+    ctx.bezierCurveTo(w * .28, y - random() * 62, w * .70, y + random() * 94, w + 20, y - h * .24)
+    ctx.strokeStyle = i % 2 ? '#91816c41' : '#b6a58b69'
+    ctx.lineWidth = .3 + random() * 2.2
+    ctx.stroke()
+  }
+}
+
+export const paintMark: Paint = (ctx, w, h) => {
+  const blue = ctx.createLinearGradient(0, 0, w, h)
+  blue.addColorStop(0, '#c0fff3')
+  blue.addColorStop(.45, '#60dbd6')
+  blue.addColorStop(.7, '#2796a5')
+  blue.addColorStop(1, '#a2fcf0')
+  ctx.fillStyle = blue
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.font = `italic 950 ${h * .85}px system-ui`
+  ctx.fillText('S', w * .47, h * .53)
+}
+
+export const paintSkyline: Paint = (ctx, w, h) => {
+  const random = noise(4390)
+  const sky = ctx.createLinearGradient(0, 0, 0, h)
+  sky.addColorStop(0, '#3c8cd1')
+  sky.addColorStop(.66, '#94c8ee')
+  sky.addColorStop(1, '#d9e9e0')
+  ctx.fillStyle = sky
+  ctx.fillRect(0, 0, w, h)
+  for (let i = 0; i < 13; i++) {
+    const x = random() * w, y = 24 + random() * 120
+    const cloud = ctx.createRadialGradient(x, y, 0, x, y, 27 + random() * 85)
+    cloud.addColorStop(0, '#e4f4fc77')
+    cloud.addColorStop(1, '#ecf6ff00')
+    ctx.fillStyle = cloud
+    ctx.fillRect(x - 130, y - 130, 260, 260)
+  }
+  for (let layer = 0; layer < 3; layer++) {
+    let x = -18 + layer * 15
+    while (x < w) {
+      const bw = 17 + random() * 60
+      const height = 18 + random() * (layer === 2 ? 235 : 151)
+      const y = h * (.76 + layer * .046) - height
+      ctx.fillStyle = ['#b8d4e3', '#8fabc1', '#6f8ba4'][layer]
+      ctx.fillRect(x, y, bw, height)
+      ctx.fillStyle = ['#9ebed5', '#7198b7', '#557b99'][layer]
+      ctx.fillRect(x + bw * .72, y + 4, bw * .28, height)
+      if (layer > 0) for (let gy = y + 10; gy < y + height - 5; gy += 14) {
+        for (let gx = x + 4; gx < x + bw - 5; gx += 8) {
+          ctx.fillStyle = random() > .20 ? '#d5eeff65' : '#314c6960'
+          ctx.fillRect(gx, gy, 3, 6)
+        }
+      }
+      x += bw + 3 + random() * 11
+    }
+  }
+  for (let i = 0; i < 180; i++) {
+    const x = random() * w, y = h * .87 + random() * h * .15
+    ctx.fillStyle = ['#668d62', '#3c714f', '#215b48', '#81a567', '#487a58'][i % 5]
+    ctx.beginPath()
+    ctx.ellipse(x, y, 5 + random() * 35, 5 + random() * 23, 0, 0, Math.PI * 2)
+    ctx.fill()
+  }
+}
