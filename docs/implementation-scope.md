@@ -30,3 +30,7 @@ The blueprint assumes an existing authenticated portal and database. It does not
 Asset sizes, frame rates and continuous playback reliability are targets to validate on the chosen hardware, not established guarantees.
 
 No production migration, live integration or deployment is authorised merely by including it in the blueprint.
+
+## Demo implementation
+
+The React, Vite and Tailwind dashboard uses fictional JSON data. The mock member cards can switch between four presence states. Gurugram weather comes from Open-Meteo. Supabase Realtime, production access and kiosk deployment are separate from the demo.
