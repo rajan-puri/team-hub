@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { dayNumber, officeTimeZone, useTeamPulse } from './useTeamPulse'
-import { presence } from './office'
+import { presence, reactions } from './office'
 import { OfficeScene } from './scene/Office'
 import './styles.css'
 
@@ -108,6 +108,7 @@ function Header({ now, isDemo }) {
 
 function Office({ members, setDemoStatus }) {
   const [selected, setSelected] = useState(null)
+  const [debug, setDebug] = useState(false)
   const trigger = useRef(null)
   const member = members.find(item => item.id === selected)
   function selectMember(id) {
@@ -121,7 +122,7 @@ function Office({ members, setDemoStatus }) {
 
   return <section className="office absolute inset-0" aria-label="Virtual office"
     onKeyDown={event => { if (event.key === 'Escape' && member) closeCard() }}>
-    <div className="office-canvas"><OfficeScene members={members} onSelect={selectMember} /></div>
+    <div className="office-canvas"><OfficeScene members={members} onSelect={selectMember} debug={debug} /></div>
     <div className="office-roster" aria-label="Team members">
       {members.map(({ id, name, status }) => {
         const [label, colour] = presence[status]
@@ -132,14 +133,19 @@ function Office({ members, setDemoStatus }) {
           <i /><span>{name.split(' ')[0]}</span>
         </button>
       })}
+      {import.meta.env.DEV && <button type="button" className="hotspot debug-toggle"
+        aria-pressed={debug} onClick={() => setDebug(value => !value)}>Debug paths</button>}
     </div>
     {member && <aside className="member-card" id="member-card" aria-label={member.name}>
       <button className="square close" type="button" onClick={closeCard} aria-label="Close member card">×</button>
       <strong>{member.name}</strong><p>{member.role}</p>
       <span className="member-status"><i style={{ background: presence[member.status][1] }} />{presence[member.status][0]}</span>
       {setDemoStatus && <label className="demo-status">Demo status
-        <select value={member.status} onChange={event => setDemoStatus(member.id, event.target.value)}>
+        <select value={member.reaction ?? member.status} onChange={event => setDemoStatus(member.id, event.target.value)}>
           {Object.entries(presence).map(([status, [label]]) => <option key={status} value={status}>{label}</option>)}
+          <optgroup label="Task reactions">
+            {Object.entries(reactions).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </optgroup>
         </select>
       </label>}
     </aside>}

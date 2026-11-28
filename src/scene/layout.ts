@@ -28,8 +28,8 @@ export const anchors = {
   meetingApproach: [7.6, 0, -2.67] as Point,
   meetingSeats: [[6.7, 0, -3.25], [7.6, 0, -3.25], [8.5, 0, -3.25],
     [6.7, 0, -5.55], [7.6, 0, -5.55], [8.5, 0, -5.55]] as Point[],
-  breakSpots: [[1.1, 0, -3.45], [2.2, 0, -3.30], [0, 0, -3.15],
-    [-5.8, 0, .8], [-6.5, 0, 2.05], [-8.7, 0, 1.95]] as Point[],
+  breakSpots: [[1.74, 0, -3.45], [3.1, 0, -3.45], [.55, 0, -3.15],
+    [-4.65, 0, .95], [-5.05, 0, -.32], [-7.9, 0, -.3]] as Point[],
   desks: Object.fromEntries(seats.map(({ id, desk: [x, , z] }) => [
     id, { seat: [x, 0, z + .85] as Point, pullOut: [x, 0, z + 1.28] as Point },
   ])),

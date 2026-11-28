@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { Line, RoundedBox } from '@react-three/drei'
+import { Html, Line, RoundedBox } from '@react-three/drei'
 import { CanvasTexture, SRGBColorSpace, Vector3, type Group } from 'three'
 import { Character } from './Character'
+import { BehaviorDirector, type Actor, type Member } from './BehaviorDirector'
 import { Floor } from './Floor'
 import { amenities, anchors, cabins, room, seats, type Point } from './layout'
-
-type Member = { id: string; name: string; status: string }
 
 const navy = '#233448'
 const wood = '#ae7853'
@@ -55,8 +54,12 @@ function Plant({ at, size = 1 }: { at: Point; size?: number }) {
   </group>
 }
 
-function Chair({ at, facing = 0 }: { at: Point; facing?: number }) {
-  return <group position={at} rotation-y={facing}>
+function Chair({ at, facing = 0, actor }: { at: Point; facing?: number; actor?: Actor }) {
+  const chair = useRef<Group>(null)
+  useFrame(() => {
+    if (chair.current && actor) chair.current.position.z = at[2] - (1 - actor.chair) * .30
+  })
+  return <group ref={chair} position={at} rotation-y={facing}>
     <Shade at={[0, 0, 0]} size={[.46, .43]} />
     <Soft size={[.61, .10, .55]} at={[0, .47, 0]} colour={navy} />
     <Soft size={[.62, .57, .12]} at={[0, .77, .25]} colour={navy} />
@@ -191,9 +194,41 @@ function Wordmark() {
   </mesh>
 }
 
-function Studio({ members, onSelect, reducedMotion }: {
-  members: Member[]; onSelect: (id: string) => void; reducedMotion: boolean
+function DebugScene({ director }: { director: BehaviorDirector }) {
+  const [routes, setRoutes] = useState<{ id: string; action: string; points: Point[] }[]>([])
+  const last = useRef(-1)
+  useFrame(({ clock }) => {
+    if (clock.elapsedTime - last.current < .15) return
+    last.current = clock.elapsedTime
+    setRoutes(Object.entries(director.actors).map(([id, actor]) => ({
+      id, action: actor.action, points: [[...actor.point], ...actor.route],
+    })))
+  })
+  const pins = [
+    ['Coffee', anchors.coffee], ['Fridge', anchors.fridge], ['Lounge', anchors.sofa],
+    ['Meeting', anchors.meetingApproach],
+    ...Object.entries(anchors.desks).map(([id, value]) => [id, value.seat] as const),
+  ] as const
+  return <>
+    {pins.map(([name, point]) => <group key={name} position={[point[0], .045, point[2]]}>
+      <mesh rotation-x={-Math.PI / 2}>
+        <ringGeometry args={[.14, .20, 16]} /><meshBasicMaterial color="#ffdd78" depthTest={false} />
+      </mesh>
+      <Html position={[0, .37, 0]} center pointerEvents="none"><span className="route-anchor">{name}</span></Html>
+    </group>)}
+    {routes.filter(route => route.points.length > 1).map(route => <Line key={route.id}
+      points={route.points.map(([x, , z]) => [x, .05, z])} color="#32e4ad" depthTest={false} lineWidth={3} />)}
+    <Html fullscreen pointerEvents="none" zIndexRange={[5, 4]}>
+      <ul className="route-states">{routes.map(route => <li key={route.id}><b>{route.id}</b><span>{route.action}</span></li>)}</ul>
+    </Html>
+  </>
+}
+
+function Studio({ members, onSelect, reducedMotion, debug }: {
+  members: Member[]; onSelect: (id: string) => void; reducedMotion: boolean; debug: boolean
 }) {
+  const [director] = useState(() => new BehaviorDirector())
+  useFrame((_, delta) => director.update(members, delta), -1)
   const next = useRef(new Vector3())
   useFrame(({ camera, pointer }, delta) => {
     next.current.set(cameraPosition[0] + (reducedMotion ? 0 : pointer.x * .34), cameraPosition[1] + (reducedMotion ? 0 : pointer.y * .16), cameraPosition[2])
@@ -266,26 +301,21 @@ function Studio({ members, onSelect, reducedMotion }: {
       ] as Point[][]).map((points, i) => <Line key={i} points={points} color="#ffdc92" lineWidth={4.5} toneMapped={false} />)}
       <pointLight position={[0, 0, .19]} intensity={1.7} distance={1.8} color="#ffad57" />
     </group>
+    {debug && <DebugScene director={director} />}
     {seats.map(({ id, desk }) => {
       const member = members.find(person => person.id === id)
-      const active = !!member && member.status !== 'offline'
-      const seat = anchors.desks[id].seat
-      const breakIndex = members.filter(person => person.status === 'break').findIndex(person => person.id === id)
-      const meetingIndex = members.filter(person => person.status === 'meeting').findIndex(person => person.id === id)
-      const part = id === 'dev' || id === 'arjun'
+      const active = member?.status === 'working'
+      const actor = director.actors[id]
       return <group key={id}>
-        <Desk at={desk} active={active && member.status !== 'break' && member.status !== 'meeting'} onSelect={member ? () => onSelect(id) : undefined} />
-        <Chair at={seat} />
-        {active && <Character id={id}
-          position={anchors.breakSpots[breakIndex] ?? anchors.meetingSeats[meetingIndex] ?? seat}
-          seated={member.status !== 'break'} facing={breakIndex >= 0 ? .3 : meetingIndex >= 3 ? .22 : part ? 2.15 : 2.30}
-          onSelect={() => onSelect(id)} />}
+        <Desk at={desk} active={active} onSelect={member ? () => onSelect(id) : undefined} />
+        <Chair at={anchors.desks[id].seat} actor={actor} />
+        <Character id={id} actor={actor} reducedMotion={reducedMotion} onSelect={() => onSelect(id)} />
       </group>
     })}
   </>
 }
 
-export function OfficeScene({ members, onSelect }: { members: Member[]; onSelect: (id: string) => void }) {
+export function OfficeScene({ members, onSelect, debug = false }: { members: Member[]; onSelect: (id: string) => void; debug?: boolean }) {
   const [hidden, setHidden] = useState(false)
   const [reducedMotion, setReducedMotion] = useState(false)
   useEffect(() => {
@@ -301,9 +331,9 @@ export function OfficeScene({ members, onSelect }: { members: Member[]; onSelect
       preference.removeEventListener('change', updateMotion)
     }
   }, [])
-  return <Canvas dpr={[1, 1.35]} resize={{ offsetSize: true }} frameloop={hidden || reducedMotion ? 'demand' : 'always'}
+  return <Canvas dpr={[1, 1.35]} resize={{ offsetSize: true }} frameloop={hidden ? 'never' : 'always'}
     camera={{ position: cameraPosition, fov: 35, near: .1, far: 70 }}
     fallback={<p className="office-fallback">The 3D office needs WebGL. You can still use the team controls.</p>}>
-    <Studio members={members} onSelect={onSelect} reducedMotion={reducedMotion} />
+    <Studio members={members} onSelect={onSelect} reducedMotion={reducedMotion} debug={debug} />
   </Canvas>
 }

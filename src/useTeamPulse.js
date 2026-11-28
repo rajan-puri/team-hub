@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import demo from './demo.json'
+import { presence, reactions } from './office'
 
 export const officeTimeZone = 'Asia/Kolkata'
 
@@ -26,7 +27,18 @@ export function useTeamPulse() {
   const [statuses, setStatuses] = useState({})
   return {
     ...sample,
-    members: sample.members.map(member => ({ ...member, status: statuses[member.id] ?? member.status })),
-    setDemoStatus: (id, status) => setStatuses(previous => ({ ...previous, [id]: status })),
+    members: sample.members.map(member => ({ ...member, ...statuses[member.id] })),
+    setDemoStatus(id, value) {
+      if (!Object.hasOwn(presence, value) && !Object.hasOwn(reactions, value)) return
+      const reaction = Object.hasOwn(reactions, value)
+      setStatuses(previous => ({
+        ...previous,
+        [id]: {
+          status: reaction ? 'working' : value,
+          reaction: reaction ? value : undefined,
+          reactionVersion: (previous[id]?.reactionVersion ?? 0) + 1,
+        },
+      }))
+    },
   }
 }

@@ -95,3 +95,11 @@ button:focus-visible, a:focus-visible { outline: 3px solid #8ff8e6; outline-offs
 .office-canvas { position: absolute; inset: var(--header-height) 0 calc(var(--cards-area) + var(--roster-height)); overflow: hidden; background: #122231; }
 .office-roster { position: absolute; inset: auto 0 var(--cards-area); height: var(--roster-height); display: flex; align-items: center; gap: 8px; padding: 0 26px; background: #0e1e2c; border-block: 1px solid #91bac433; }
 .office-fallback { padding: 32px; color: #c2d2dc; }
+
+.debug-toggle { margin-left: auto; }
+.debug-toggle[aria-pressed=true] { border-color: #32e4ad; color: #8cf2d0; }
+.route-anchor, .help-bubble { display: inline-block; white-space: nowrap; padding: 3px 9px; border-radius: 7px; background: #112233; color: #ffdd78; font: 700 13px system-ui; }
+.help-bubble { border: 1px solid #f5c357; padding: 5px 10px; }
+.help-bubble[hidden] { display: none; }
+.route-states { position: absolute; top: 13px; right: 14px; width: 184px; padding: 8px 11px; border-radius: 10px; color: #bff3e1; background: #07131de8; font: 600 13px/1.6 system-ui; }
+.route-states li { display: flex; justify-content: space-between; gap: 12px; }
