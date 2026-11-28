@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Html, useGLTF } from '@react-three/drei'
-import { Bone, Box3, Matrix4, Mesh, Quaternion, Vector3, type Group } from 'three'
+import { Bone, Box3, Matrix4, Mesh, Quaternion, SkinnedMesh, Vector3, type Group } from 'three'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import type { Actor } from './BehaviorDirector'
 import { seats } from './layout'
@@ -12,11 +12,8 @@ const yAxis = new Vector3(0, 1, 0)
 const zAxis = new Vector3(0, 0, 1)
 const desk = seats.find(seat => seat.id === 'arjun')!.desk
 
-// These rest axes match the fingertip targets authored in Blender.
-const handAxes = {
-  left: [[.093, -.182, .076], [.899, .408, .157]],
-  right: [[-.088, -.186, .074], [-.867, .437, .238]],
-} as const
+// Room geometry uses metres. Six feet is 1.8288 m.
+const standingHeight = 1.8288
 const sides = ['left', 'right'] as const
 
 function palmFrame(forward: Vector3, back: Vector3, matrix: Matrix4, across = new Vector3()) {
@@ -28,7 +25,7 @@ function palmFrame(forward: Vector3, back: Vector3, matrix: Matrix4, across = ne
 export function Arjun({ actor, onSelect, reducedMotion }: {
   actor: Actor; onSelect: () => void; reducedMotion: boolean
 }) {
-  const { scene } = useGLTF(`${assets}models/arjun.glb`, `${assets}decoders/draco/`)
+  const { scene } = useGLTF(`${assets}models/arjun-adult.glb`, `${assets}decoders/draco/`)
   const root = useRef<Group>(null)
   const posture = useRef<Group>(null)
   const bubble = useRef<HTMLSpanElement>(null)
@@ -43,15 +40,19 @@ export function Arjun({ actor, onSelect, reducedMotion }: {
   const rig = useMemo(() => {
     const model = clone(scene)
     model.updateMatrixWorld(true)
-    const box = new Box3().setFromObject(model)
+    const box = new Box3()
+    model.traverse(object => {
+      if (!(object instanceof SkinnedMesh)) return
+      object.computeBoundingBox()
+      box.union(object.boundingBox!.clone().applyMatrix4(object.matrixWorld))
+    })
     const centre = box.getCenter(new Vector3())
-    const scale = 2.12 / (box.max.y - box.min.y)
+    const scale = standingHeight / (box.max.y - box.min.y)
     const joints = new Map<string, { bone: Bone; bind: Quaternion; x: Vector3; y: Vector3; z: Vector3; side: number }>()
     const face: Mesh[] = []
     const surfaces = new Set<import('three').Material>()
     model.traverse(object => {
       if (object instanceof Bone) {
-        if (object.name === 'Head') object.scale.multiplyScalar(1.19)
         const inverse = object.getWorldQuaternion(new Quaternion()).invert()
         const name = object.name.toLowerCase().replace(/^.*[:|]|mixamorig\d*|[^a-z]/g, '')
         joints.set(name, { bone: object, bind: object.quaternion.clone(),
@@ -66,13 +67,22 @@ export function Arjun({ actor, onSelect, reducedMotion }: {
         if (object.morphTargetDictionary) face.push(object)
       }
     })
+    const calibration = model.getObjectByProperty('type', 'SkinnedMesh')?.parent?.userData ?? {}
+    const hips = joints.get('hips')!.bone.getWorldPosition(new Vector3())
+    const sitDrop = (hips.y - box.min.y) * scale - .59
     const palms = Object.fromEntries(sides.map(side => {
       const hand = joints.get(`${side}hand`)!.bone
-      const [forward, back] = handAxes[side]
-      const frame = palmFrame(new Vector3(...forward), new Vector3(...back), new Matrix4())
-      return [side, new Quaternion().setFromRotationMatrix(frame).invert().multiply(hand.getWorldQuaternion(new Quaternion()))]
+      const forearm = joints.get(`${side}forearm`)!.bone
+      const rest = hand.getWorldPosition(new Vector3()).sub(forearm.getWorldPosition(new Vector3()))
+      const forward = calibration[`${side}_forward`]
+      const back = calibration[`${side}_back`]
+      const finger = forward ? new Vector3().fromArray(forward) : rest.setLength(.17 / scale)
+      const reach = finger.length() * scale
+      const frame = palmFrame(finger, back ? new Vector3().fromArray(back) : zAxis.clone(), new Matrix4())
+      return [side, { reach, orientation: new Quaternion().setFromRotationMatrix(frame).invert()
+        .multiply(hand.getWorldQuaternion(new Quaternion())) }]
     }))
-    return { model, joints, palms, face, surfaces, scale, offset: new Vector3(-centre.x * scale, -box.min.y * scale, -centre.z * scale) }
+    return { model, joints, palms, face, surfaces, scale, sitDrop, offset: new Vector3(-centre.x * scale, -box.min.y * scale, -centre.z * scale) }
   }, [scene])
 
   useFrame((_, delta) => {
@@ -99,7 +109,7 @@ export function Arjun({ actor, onSelect, reducedMotion }: {
     const sipping = action === 'coffee' || action === 'energy'
     const blend = 1 - Math.exp(-delta * 15)
     const bounce = .035 * Math.abs(step)
-    posture.current.position.y = -.52 * seat + bounce + (action === 'celebrate' ? .027 * Math.max(0, gesture) : 0)
+    posture.current.position.y = -rig.sitDrop * seat + bounce + (action === 'celebrate' ? .027 * Math.max(0, gesture) : 0)
 
     function pose(name: string, pitch = 0, yaw = 0, roll = 0) {
       const joint = rig.joints.get(name)
@@ -151,7 +161,7 @@ export function Arjun({ actor, onSelect, reducedMotion }: {
         hand.bone.getWorldPosition(wrist)
         const upperLength = shoulder.distanceTo(elbow)
         const lowerLength = elbow.distanceTo(wrist)
-        target.set(desk[0] - .12 + upper.side * .10, .955, desk[2] - .436)
+        target.set(desk[0] - .12 + upper.side * .074, .951, desk[2] - .202 - rig.palms[prefix].reach)
         direction.subVectors(target, shoulder)
         const reach = Math.min(direction.length(), (upperLength + lowerLength) * .96)
         direction.normalize()
@@ -162,7 +172,7 @@ export function Arjun({ actor, onSelect, reducedMotion }: {
         aim(upper.bone, lower.bone, bend)
         aim(lower.bone, hand.bone, target)
         palmFrame(from.set(-upper.side * .10, -.09, 1), to.copy(yAxis), palm, direction)
-        world.setFromRotationMatrix(palm).multiply(rig.palms[prefix])
+        world.setFromRotationMatrix(palm).multiply(rig.palms[prefix].orientation)
         hand.bone.quaternion.slerp(hand.bone.parent!.getWorldQuaternion(local).invert().multiply(world), blend)
       }
     }

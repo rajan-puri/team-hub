@@ -1,5 +1,13 @@
 # Team Pulse environment comparison
 
+## Arjun character and laptop workstation
+
+[Chrome screenshot at 1920 × 1080](arjun-and-macbook.webp)
+
+Arjun’s replacement rig is six feet tall when standing. His mesh uses adult proportions, a clean-shaven face, swept dark hair, a pink and white striped shirt, faded grey jeans and white trainers. The fitted over-ear headphones are parented to his head bone. The closer camera frames his seated posture with an open MacBook Pro and a larger monitor on a desk-mounted articulated arm.
+
+The rig was generated from a description of the supplied visual reference and finished in Blender. Chrome showed Arjun walking to the coffee station and meeting area, returning to the laptop, going offline and showing the Completed, Overdue and Help reactions. The face and clothing details differ from the supplied illustration.
+
 ## Pantry and workstation fixtures
 
 [Chrome capture at 1920 × 1080](pantry-and-workstation.webp)

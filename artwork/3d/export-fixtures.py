@@ -1,5 +1,6 @@
 """Model the Team Pulse pantry and workstations in Blender 4.5, then export GLBs."""
 import sys
+from math import cos, pi, sin
 from pathlib import Path
 
 import bpy
@@ -160,3 +161,102 @@ box("Stand mount", (.11,1.107,-.215), (.115,.099,.037),base)
 box("Tapered stand riser", (.11,.983,-.204), (.075,.231,.036),base)
 box("Weighted stand foot", (.11,.889,-.162), (.231,.030,.221),base,.011)
 export("studio-monitor")
+
+reset()
+graphite = material("Powder-coated display shell", (.038,.047,.057), .43, .18)
+arm_metal = material("Satin steel monitor arm", (.13,.152,.179), .34, .68)
+bushing = material("Rubber joints and cable guides", (.023,.027,.034), .79)
+box("36-inch ultrawide display", (.11,1.355,-.15), (.86,.407,.055),graphite,.011)
+box("VESA plate", (.11,1.34,-.19), (.114,.112,.030),arm_metal,.008)
+for x in (.071,.149):
+    for y in (1.302,1.376):
+        tube("VESA bolt", (x,y,-.209), .007,.009,bushing,True)
+for i in range(23):
+    box("Rear vent", (-.17+i*.025,1.220,-.179), (.008,.025,.003),bushing,.001)
+tube("Desk grommet mount", (-.47,.887,-.306), .075,.024,arm_metal)
+tube("Upright monitor post", (-.47,1.068,-.306), .027,.351,arm_metal)
+tube("Lower pivot collar", (-.47,1.231,-.306), .037,.078,arm_metal)
+box("Lower articulated arm", (-.358,1.254,-.306), (.235,.043,.048),arm_metal,.019)
+tube("Arm hinge", (-.245,1.269,-.306), .031,.067,bushing)
+upper = box("Upper articulated arm", (-.073,1.305,-.264), (.357,.044,.047),arm_metal,.017)
+upper.rotation_euler.z = -.22
+upper.rotation_euler.y = -.22
+box("Tilt bracket", (.105,1.332,-.235), (.056,.056,.077),arm_metal,.013)
+for x in (-.425,-.32):
+    box("Clip-on cable guide", (x,1.237,-.330), (.033,.032,.022),bushing)
+export("lead-monitor-arm")
+
+reset()
+aluminium = material("Space black anodised aluminium", (.16,.178,.202), .31, .61)
+key = material("Soft-touch keys and glass frame", (.021,.024,.030), .54)
+trackpad = material("Dark glass trackpad", (.098,.11,.128), .28, .24)
+screen = material("Display glass", (.021,.037,.053), .23)
+inlay = material("Polished Apple emblem", (.09,.11,.135), .27, .64)
+box("Unibody laptop base", (.12,.882,.249), (.384,.019,.267),aluminium,.008)
+box("Keyboard well", (.12,.892,.214), (.287,.002,.112),key,.002)
+for row in range(4):
+    for column in range(12):
+        box("Low-profile keyboard key", (-.010+column*.0235,.896,.175+row*.0225),
+            (.019,.007,.017),key,.0025)
+box("Space bar", (.12,.896,.263), (.105,.007,.014),key,.0025)
+box("Glass trackpad", (.12,.893,.325), (.150,.003,.076),trackpad,.006)
+for x in (-.045,.285):
+    box("Inset speaker grille", (x,.892,.219), (.021,.002,.113),key,.004)
+    for z in (.249,.278):
+        box("USB-C port recess", (x+(-.027 if x<0 else .027),.880,z), (.003,.007,.024),key,.001)
+tube("Display hinge barrel", (.12,.897,.122), .009,.353,aluminium).rotation_euler.y = 1.5708
+
+# The lid leans back from Arjun. Place each layer along its local axes.
+angle = -.34
+def lid(name, height, offset, width, length, thickness, mat, edge):
+    y = .902+cos(angle)*height-sin(angle)*offset
+    z = .125+sin(angle)*height+cos(angle)*offset
+    obj = box(name, (.12,y,z), (width,length,thickness),mat,edge)
+    obj.rotation_euler.x=angle
+    return obj
+
+lid("Aluminium display lid", .116,0,.384,.232,.013,aluminium,.007)
+lid("Retina display frame", .116,.007,.369,.217,.003,key,.003)
+lid("Retina display glass", .115,.009,.352,.199,.002,screen,.002)
+lid("Camera notch", .211,.011,.042,.014,.002,key,.002)
+# Small inlaid fruit silhouette on the outside of the lid.
+for x, z, width, height in ((.108,-.009,.022,.026),(.125,-.009,.022,.025),(.125,-.009,.012,.008)):
+    badge = lid("Reflective lid emblem", .132 if height>.02 else .150,z,width,height,.0013,inlay,.004)
+    badge.location.x=x
+export("macbook-pro")
+
+reset()
+shell = material("Deep graphite headphone shells", (.036,.046,.062), .36, .12)
+trim = material("Brushed headphone trim", (.126,.156,.184), .37, .55)
+cushion = material("Black fabric ear cushions", (.026,.029,.035), .78)
+for sign in (-1,1):
+    x = sign*.099
+    for label, offset, radius, depth, mat in (
+        ("Padded ear cushion", -.010,.039,.019,cushion),
+        ("Ear cup", .003,.044,.024,shell),
+        ("Ear cup trim", .016,.040,.006,trim),
+    ):
+        obj=tube(label, (x+sign*offset,0,0),radius,depth,mat)
+        obj.rotation_euler.y=1.5708
+        obj.scale.x=1.24
+    box("Slider", (x,.053,-.002), (.015,.053,.022),trim,.005)
+
+# Sampling an oval creates a continuous padded headband rather than separate blocks.
+curve = bpy.data.curves.new("Padded headphone band", "CURVE")
+curve.dimensions="3D"
+curve.resolution_u=8
+curve.bevel_depth=.010
+curve.bevel_resolution=4
+spline=curve.splines.new("POLY")
+spline.points.add(40)
+for i, point in enumerate(spline.points):
+    theta=pi*i/40
+    point.co=(.101*cos(theta),.006,.037+.123*sin(theta),1)
+band=bpy.data.objects.new("Padded headphone band",curve)
+bpy.context.collection.objects.link(band)
+bpy.ops.object.select_all(action="DESELECT")
+band.select_set(True)
+bpy.context.view_layer.objects.active=band
+bpy.ops.object.convert(target="MESH")
+bpy.context.object.data.materials.append(shell)
+export("over-ear-headphones")

@@ -14,8 +14,8 @@ const navy = '#233448'
 const cream = '#fff5ed'
 const teal = '#168d85'
 const trim = '#142735'
-const cameraPosition: Point = [-2.38, 1.95, 9.24]
-const focus = new Vector3(-.10, -.40, -4.8)
+const cameraPosition: Point = [-1.08, 1.68, 8.05]
+const focus = new Vector3(-.08, -.43, -4.8)
 
 function Box({ size, at, colour, glow, opacity = 1, map, roughness = .72, metalness = 0 }: {
   size: Point; at: Point; colour: string; glow?: string; opacity?: number; map?: Texture; roughness?: number; metalness?: number
@@ -155,6 +155,8 @@ function Desk({ at, active, cabinet, facing, oak, mark, reducedMotion, onSelect,
   at: Point; active: boolean; cabinet: boolean; facing: number; oak: Texture; mark: Texture; reducedMotion: boolean; onSelect?: () => void; foreground: boolean
 }) {
   const screen = useRef<MeshStandardMaterial>(null)
+  const screenHeight = foreground ? 1.355 : 1.17
+  const screenFace: [number, number] = foreground ? [.822,.369] : [.592,.318]
   useFrame(({ clock }) => {
     if (screen.current) screen.current.emissiveIntensity = active
       ? 1.05 + (reducedMotion ? 0 : Math.sin(clock.elapsedTime * 1.25) * .18) : 0
@@ -167,30 +169,40 @@ function Desk({ at, active, cabinet, facing, oak, mark, reducedMotion, onSelect,
       {[foreground ? -1.48 : -.73, .73].map(x => <Soft key={x} size={[.075,.77,.72]}
         at={[x,.39,0]} colour={cabinet ? '#534335' : '#e6ded7'} radius={.022} />)}
     </>} />
-    <group position-x={foreground ? -.56 : 0}>
-      <OfficeProp name="studio-monitor" at={[0,0,0]} fallback={<>
-        <Soft size={[.68,.40,.067]} at={[.11,1.17,-.15]} colour="#24333e" radius={.033} />
+    <group position-x={foreground ? -.57 : 0} position-z={foreground ? .36 : 0}>
+      <OfficeProp name={foreground ? "lead-monitor-arm" : "studio-monitor"} at={[0,0,0]} fallback={<>
+        <Soft size={foreground ? [.86,.407,.055] : [.68,.40,.067]} at={[.11,screenHeight,-.15]} colour="#24333e" radius={.033} />
         <Soft size={[.092,.19,.07]} at={[.11,.94,-.15]} colour="#3a4651" radius={.02} />
         <Soft size={[.25,.026,.15]} at={[.11,.888,-.11]} colour="#414c55" radius={.012} />
       </>} />
-      {active && !cabinet && <mesh position={[.11, 1.174, -.200]} rotation-y={Math.PI}>
+      {active && !cabinet && <mesh position={[.11, screenHeight + .073, foreground ? -.181 : -.200]} rotation-y={Math.PI}>
         <planeGeometry args={[.118,.136]} /><meshBasicMaterial map={mark} transparent toneMapped={false} depthWrite={false} />
       </mesh>}
-      <mesh position={[.11,1.17,-.114]}>
-        <planeGeometry args={[.592,.318]} />
+      <mesh position={[.11,screenHeight,foreground ? -.121 : -.114]}>
+        <planeGeometry args={screenFace} />
         <meshStandardMaterial ref={screen} color={active ? '#18414d' : '#111b22'} emissive={active ? '#195875' : '#000000'} roughness={.28} />
       </mesh>
-      {active && <mesh position={[.11,1.174,-.112]}>
+      {active && <mesh position={[.11,screenHeight + .004,foreground ? -.119 : -.112]}>
         <planeGeometry args={[.200,.224]} />
         <meshBasicMaterial map={mark} toneMapped={false} transparent depthWrite={false} />
       </mesh>}
     </group>
-    <Soft size={[.39, .027, .14]} at={[.12, .887, .22]} colour="#303c48" radius={.012} />
-    <Batch entries={Array.from({length: 24}, (_, i) => ({
-      at: [-.038 + i % 8 * .046, .905, .184 + Math.floor(i / 8) * .036],
-      size: [.033,.008,.024], colour: '#778793',
-    }))} />
-    <Soft size={[.068,.031,.105]} at={[.39,.895,.24]} colour="#354650" radius={.02} />
+    {foreground ? <>
+      <OfficeProp name="macbook-pro" at={[0,0,0]} fallback={
+        <Soft size={[.384,.019,.267]} at={[.12,.882,.249]} colour="#414750" radius={.006} />
+      } />
+      {active && <mesh position={[.12,1.013,.098]} rotation-x={-.34}>
+        <planeGeometry args={[.350,.193]} />
+        <meshStandardMaterial color="#192b3b" emissive="#234a63" emissiveIntensity={.52} roughness={.27} />
+      </mesh>}
+    </> : <>
+      <Soft size={[.39, .027, .14]} at={[.12, .887, .22]} colour="#303c48" radius={.012} />
+      <Batch entries={Array.from({length: 24}, (_, i) => ({
+        at: [-.038 + i % 8 * .046, .905, .184 + Math.floor(i / 8) * .036],
+        size: [.033,.008,.024], colour: '#778793',
+      }))} />
+      <Soft size={[.068,.031,.105]} at={[.39,.895,.24]} colour="#354650" radius={.02} />
+    </>}
     <Soft size={[.21,.021,.16]} at={[-.42,.89,.25]} colour="#cca978" radius={.009} />
     <Box size={[.17,.007,.135]} at={[-.42,.905,.25]} colour="#ddd3be" />
     <Mug at={[.60,.925,.24]} colour={cabinet ? '#a5d1ce' : '#223e4b'} />
