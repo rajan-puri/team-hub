@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { dayNumber, officeTimeZone, useTeamPulse } from './useTeamPulse'
-import { desks, memberPoint, presence } from './office'
+import { presence } from './office'
+import { OfficeScene } from './scene/Office'
 import './styles.css'
 
-const asset = name => `${import.meta.env.BASE_URL}office/${name}`
 const width = 1920
 const height = 1080
 const clockFormat = new Intl.DateTimeFormat('en-GB', {
@@ -36,8 +36,8 @@ function Icon({ name, size = 24 }) {
   </svg>
 }
 
-function Brand({ wall = false }) {
-  return <div className={wall ? 'brand brand-wall' : 'brand'}>
+function Brand() {
+  return <div className="brand">
     <b aria-hidden="true">S</b><span>Savvy<br />Signature</span>
   </div>
 }
@@ -110,7 +110,9 @@ function Office({ members, setDemoStatus }) {
   const [selected, setSelected] = useState(null)
   const trigger = useRef(null)
   const member = members.find(item => item.id === selected)
-  const point = member && memberPoint(member.id, member.status)
+  function selectMember(id) {
+    setSelected(current => current === id ? null : id)
+  }
 
   function closeCard() {
     setSelected(null)
@@ -119,43 +121,19 @@ function Office({ members, setDemoStatus }) {
 
   return <section className="office absolute inset-0" aria-label="Virtual office"
     onKeyDown={event => { if (event.key === 'Escape' && member) closeCard() }}>
-    <div className="scene absolute inset-0" aria-hidden="true">
-      <img className="backdrop" src={asset('office.webp')} alt="" />
-      {members.map(({ id, status }) => {
-        const pose = desks[id]?.[status]
-        if (!pose) return null
-        const [left, anchor, size] = pose
-        return <img key={id} className="sprite" data-pose={status} src={asset(`${id}-${status}.png`)} alt=""
-          style={{ left: `${left}%`, top: `${anchor}%`, height: `${size}%` }} />
+    <div className="office-canvas"><OfficeScene members={members} onSelect={selectMember} /></div>
+    <div className="office-roster" aria-label="Team members">
+      {members.map(({ id, name, status }) => {
+        const [label, colour] = presence[status]
+        return <button key={id} type="button" className="hotspot" style={{ '--status': colour }}
+          aria-label={`${name}, ${label}`} aria-expanded={selected === id}
+          aria-controls={selected === id ? 'member-card' : undefined}
+          onClick={event => { trigger.current = event.currentTarget; selectMember(id) }}>
+          <i /><span>{name.split(' ')[0]}</span>
+        </button>
       })}
-      <img className="desk-front desk-front-near" src={asset('office.webp')} alt="" />
-      <img className="desk-front desk-front-middle" src={asset('office.webp')} alt="" />
-      {members.filter(({ id, status }) => status === 'working' && desks[id]?.monitor).map(({ id }) => {
-        const [left, top] = desks[id].monitor
-        return <div key={id} className="monitor-glow" style={{ left: `${left}%`, top: `${top}%` }} />
-      })}
-      <div className="ring-glow ring-front" />
-      <div className="ring-glow ring-back" />
-      <Brand wall />
-      <div className="neon"><Icon name="coffee" size={49} /></div>
-      <div className="steam"><i /><i /><i /></div>
     </div>
-    {members.map(({ id, name, status }) => {
-      const point = memberPoint(id, status)
-      if (!point) return null
-      const [x, y] = point
-      const [label, colour] = presence[status]
-      return <button key={id} type="button" className="hotspot" style={{ left: `${x}%`, top: `${y}%`, '--status': colour }}
-        aria-label={`${name}, ${label}`} aria-expanded={selected === id} aria-controls={selected === id ? 'member-card' : undefined}
-        onClick={event => {
-          trigger.current = event.currentTarget
-          setSelected(selected === id ? null : id)
-        }}>
-        <i /><span>{name.split(' ')[0]}</span>
-      </button>
-    })}
-    {point && <aside className="member-card" id="member-card" aria-label={member.name}
-      style={{ left: `${Math.min(point[0], 90)}%`, top: `${point[1]}%` }}>
+    {member && <aside className="member-card" id="member-card" aria-label={member.name}>
       <button className="square close" type="button" onClick={closeCard} aria-label="Close member card">×</button>
       <strong>{member.name}</strong><p>{member.role}</p>
       <span className="member-status"><i style={{ background: presence[member.status][1] }} />{presence[member.status][0]}</span>
@@ -254,18 +232,7 @@ function App() {
     }
   }, [])
 
-  function parallax(event) {
-    if (event.pointerType !== 'mouse') return
-    const { left, top, width, height } = event.currentTarget.getBoundingClientRect()
-    event.currentTarget.style.setProperty('--shift-x', `${((event.clientX - left) / width - 0.5) * 10}px`)
-    event.currentTarget.style.setProperty('--shift-y', `${((event.clientY - top) / height - 0.5) * 8}px`)
-  }
-
-  return <main className="stage" style={{ width, height, transform: `translate(-50%, -50%) scale(${scale})` }}
-    onPointerMove={parallax} onPointerLeave={event => {
-      event.currentTarget.style.removeProperty('--shift-x')
-      event.currentTarget.style.removeProperty('--shift-y')
-    }}>
+  return <main className="stage" style={{ width, height, transform: `translate(-50%, -50%) scale(${scale})` }}>
     <Office members={data.members} setDemoStatus={data.setDemoStatus} />
     <Header now={now} isDemo={data.isDemo} />
     <Panels data={data} now={now} />

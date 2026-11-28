@@ -17,3 +17,9 @@ Source inspected: the existing Savvy Portal Next.js 14, TypeScript and Tailwind 
 ## Phase 1 assumptions
 
 The personal Team Hub repository provides the isolated preview. The procedural scene is written as a typed React component so it can move into the Next.js portal without bringing over the Vite shell. Use fictional people and seats for the first phase. No database changes are needed for the office preview. The director will use recorded states and treat idle gestures as cosmetic.
+
+## Phase 1 preview
+
+The Vite dashboard now embeds the TypeScript procedural scene. The layout owns the room and activity anchors. Demo characters appear in the appropriate static pose for their current status, and offline desks retain an empty chair and a dark monitor. React Three Fiber handles drawing, with a capped pixel ratio, a reduced motion setting and rendering paused while the document is hidden.
+
+Chrome displayed the WebGL office and the demo member controls updated the Team Overview. Character movement, a live portal adapter and the authenticated TV route are later phases. The existing Next.js portal checkout has not been modified.

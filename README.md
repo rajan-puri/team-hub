@@ -15,7 +15,7 @@ Open the local address printed by Vite. Use the fullscreen button for the TV vie
 
 The dashboard uses fictional team data from [src/demo.json](src/demo.json). [useTeamPulse](src/useTeamPulse.js) is the single entry point for replacing the demo source with Supabase Realtime. Deadline examples start from the day the demo loads. The clock and countdowns use India Standard Time. Current temperature for Gurugram comes from [Open-Meteo](https://open-meteo.com/en/docs).
 
-The 4K office background is adapted from the supplied empty-office image. Transparent character PNGs live in `public/office/` and use the `<member-id>-<status>.png` naming convention. [Desk positions](src/office.js) are percentages of the stage. Offline members use the empty desks in the background.
+The office and characters are generated in code with React Three Fiber, Drei and TypeScript. The [office layout](src/scene/layout.ts) defines room and interaction anchors. See [NOTES.md](NOTES.md) for the portal source inspection and integration assumptions. The preview needs a browser with WebGL.
 
 See [the scope notes](docs/implementation-scope.md) for live integration and kiosk requirements still to resolve.
 
