@@ -11,7 +11,7 @@ import { Vector2 } from 'three'
 
 export const presets = {
   low: { label: 'Low', dpr: .78, reflection: 0 },
-  medium: { label: 'Medium', dpr: 1, reflection: 0 },
+  medium: { label: 'Medium', dpr: .9, reflection: 96 },
   high: { label: 'High', dpr: .84, reflection: 160 },
   tv: { label: 'TV-safe', dpr: .67, reflection: 0, cap: 30 },
 } as const

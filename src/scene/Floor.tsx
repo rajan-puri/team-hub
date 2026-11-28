@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { Line, MeshReflectorMaterial } from '@react-three/drei'
 import { CanvasTexture, CatmullRomCurve3, SRGBColorSpace, Vector3 } from 'three'
 import { room } from './layout'
+import { useOfficeMaps } from './OfficeAssets'
 
 const guide = new CatmullRomCurve3([
   new Vector3(1.02, .009, 8.58), new Vector3(.22, .009, 6.15), new Vector3(-.73, .009, 2.9),
@@ -43,13 +44,14 @@ function concreteTexture() {
 
 export function Floor({ reflection }: { reflection: number }) {
   const texture = useMemo(concreteTexture, [])
+  const { map = texture, normalMap, roughnessMap } = useOfficeMaps('concrete', 4, 3)
   useEffect(() => () => texture.dispose(), [texture])
   return <>
     <mesh position={[0, 0, 2.35]} rotation-x={-Math.PI / 2}>
       <planeGeometry args={[room.width, room.depth + 5]} />
-      {reflection ? <MeshReflectorMaterial map={texture} roughness={.53} resolution={reflection}
-        blur={[130, 68]} mixBlur={1} mixStrength={.38} mirror={.08} />
-        : <meshStandardMaterial map={texture} roughness={.62} metalness={.07} />}
+      {reflection ? <MeshReflectorMaterial map={map} normalMap={normalMap} normalScale={[.3,.3]} roughnessMap={roughnessMap} color="#c7c1be" roughness={.47} resolution={reflection}
+        blur={[130, 68]} mixBlur={1} mixStrength={.55} mirror={.08} />
+        : <meshStandardMaterial map={map} normalMap={normalMap} normalScale={[.3,.3]} roughnessMap={roughnessMap} color="#c7c1be" roughness={.58} metalness={.07} />}
     </mesh>
     <mesh position={[8, .011, -2.65]} rotation-x={-Math.PI / 2} scale={[2.4, 3.45, 1]}>
       <planeGeometry args={[2, 2]} />

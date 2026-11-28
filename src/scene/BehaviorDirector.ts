@@ -13,7 +13,7 @@ export type Actor = {
 }
 
 const deskDestination = (id: string): Destination => ({
-  key: 'desk', point: anchors.desks[id].seat, seated: true, facing: id === 'dev' || id === 'arjun' ? 2.15 : 2.30,
+  key: 'desk', point: anchors.desks[id].seat, seated: true, facing: anchors.desks[id].side > 0 ? 2.15 : .12,
 })
 
 export function createActor(id: string): Actor {
@@ -136,8 +136,8 @@ export class BehaviorDirector {
           if (!moving && now >= actor.retryAt) {
             const people = Object.values(this.actors).filter(other => other !== actor && other.visible).map(other => other.point)
             const chairs = seats.filter(seat => seat.id !== id).map(({ id }) => {
-              const [x, , z] = anchors.desks[id].seat
-              return [x, 0, z - (1 - this.actors[id].chair) * .30] as Point
+              const { seat: [x, , z], side } = anchors.desks[id]
+              return [x, 0, z - side * (1 - this.actors[id].chair) * .30] as Point
             }).concat(anchors.meetingSeats.filter(point => point !== actor.destination.point && point !== target.point))
             const route = findPath(actor.point, target.point, people, chairs)
             if (route) {

@@ -1,21 +1,29 @@
 # Team Pulse environment assets
 
-The running dashboard generates its environment meshes and maps from repository source. It currently requests no external model, texture, SVG, HDRI or font files. The application source and GPU textures still have a cost.
+The live office uses Three.js geometry, local GLB props and local PBR texture maps. Bundled models and textures load from the same origin as the app.
 
 | Asset | Source and method | Licence |
 | --- | --- | --- |
-| Concrete and curved light strip | Original Canvas 2D texture and Three.js spline in `src/scene/Floor.tsx`. Concrete texture is 1024 × 1024. | Original project work |
-| Oak, woven fabric and marble | Seeded 1024 × 1024 Canvas 2D maps in `src/scene/Surfaces.tsx`. | Original project work |
+| Curved light strip and floor fallback | Original Three.js spline and 1024 × 1024 Canvas texture in `src/scene/Floor.tsx`. | Original project work |
+| Woven fabric, marble and oak fallback | Seeded 1024 × 1024 Canvas 2D maps in `src/scene/Surfaces.tsx`. | Original project work |
 | Skyline and trees | A 2048 × 1024 Canvas 2D illustration with layered buildings and greenery, in `Surfaces.tsx`. | Original project work |
 | Brand wordmark and monitor and cabin marks | Canvas 2D and scene geometry in `Office.tsx` and `Surfaces.tsx`, based on the supplied Savvy Signature branding. | Existing Savvy Signature branding; no change to its rights |
-| Coffee sign, light fixtures, cabins, desks, chairs, sofa, table, pantry, mugs, plants and cans | Original rounded Three.js primitives. Books, slats, keyboard keys and foliage use instancing where practical. The cans are generic. | Original project work |
+| Coffee sign, light fixtures, cabins, desks, chairs, pantry, mugs, planters, trailing foliage and cans | Original rounded Three.js primitives. Books, slats, keyboard keys and foliage use instancing where practical. The cans are generic. | Original project work |
 | Lighting and camera | Procedural environment lighting, contact shading and optional reflection, bloom and depth-of-field passes from the installed Three.js and Drei packages. | Original scene work; dependency licences apply to their code |
 
 ## Pipeline and fallbacks
 
-The current live scene uses generated material maps, rounded scene geometry, Canvas lettering and a mesh-based neon sign.
+| Web asset | Source and processing | Licence |
+| --- | --- | --- |
+| `teal-sectional.glb` | Original chaise sectional modelled in Blender 4.5.17, with separate upholstered cushions, piped seams, feet and woven-material sheen. Exported with Draco. | Original project work |
+| `potted_plant_01.glb`, `potted_plant_04.glb` | [Potted Plant 01](https://polyhaven.com/a/potted_plant_01) and [Potted Plant 04](https://polyhaven.com/a/potted_plant_04), from Poly Haven. Imported and Draco-exported in Blender 4.5.17. Plant 01's larger meshes were decimated for the browser. | CC0 |
+| `coffee_table_round_01.glb` | [Coffee Table Round 01](https://polyhaven.com/a/coffee_table_round_01), from Poly Haven. Imported and Draco-exported in Blender 4.5.17. | CC0 |
+| `concrete-*.webp`, `oak-*.webp` | [Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02) and [Wood Table 001](https://polyhaven.com/a/wood_table_001), from Poly Haven. Converted their 1K colour, normal and roughness maps to WebP and softened the concrete colour contrast. | CC0 |
+| Local Draco decoder | Decoder binaries shipped with the installed Three.js package, with the [Draco licence](public/assets/decoders/draco/LICENSE). | Apache 2.0 |
 
-High enables a blurred floor reflection, bloom and mild depth of field. Medium and Low keep the same layout and use the standard concrete material and local lighting. TV-safe further reduces pixel density and limits scene drawing to about 30 frames a second. The visible renderer reports its frame rate in three-second windows when `?metrics=1` is present.
+The [Blender export script](artwork/3d/export-office.py) rebuilds the props from the original Poly Haven glTF downloads and its authored sofa. Rounded meshes and generated material maps provide local fallbacks if the GLB props or PBR textures fail to load.
+
+High enables a blurred floor reflection, bloom and mild depth of field. Medium uses a lower-resolution reflection. Low uses the same materials without the reflection pass. TV-safe further reduces pixel density and limits scene drawing to about 30 frames a second. The visible renderer reports its frame rate in three-second windows when `?metrics=1` is present.
 
 ## PhotoCraft artwork exports
 
@@ -27,4 +35,4 @@ The exports in [public/assets/textures/photocraft](public/assets/textures/photoc
 | `{arjun,meera,kabir,ananya,rohan,dev}-standing.png` | Supplied Gemini character sheet (`Gemini_Generated_Image_3i384f3i384f3i38.png`). Each member was cropped, masked, reduced to 768 pixels high and colour-corrected for green spill in PhotoCraft 0.23.1. | User-supplied artwork. No additional licence asserted. |
 | `{arjun,meera}-working.png` | Existing green-screen sources in `artwork/`. PhotoCraft 0.23.1 cropped and masked the character, chair and desk contact area, then keyed and reduced residual green. | Derived from user-supplied artwork. No additional licence asserted. |
 
-The office plate retains the source's fixed viewpoint and generator mark. The cut-outs are single poses. A live composite needs matching poses, aligned desk occlusion and routes registered to the new camera before it can replace the current scene.
+The office plate and cut-outs remain visual references.
