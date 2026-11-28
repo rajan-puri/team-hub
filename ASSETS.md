@@ -19,11 +19,12 @@ The live office uses Three.js geometry, local GLB props and local PBR texture ma
 | `potted_plant_01.glb`, `potted_plant_04.glb` | [Potted Plant 01](https://polyhaven.com/a/potted_plant_01) and [Potted Plant 04](https://polyhaven.com/a/potted_plant_04), from Poly Haven. Imported and Draco-exported in Blender 4.5.17. Plant 01's larger meshes were decimated for the browser. | CC0 |
 | `coffee_table_round_01.glb` | [Coffee Table Round 01](https://polyhaven.com/a/coffee_table_round_01), from Poly Haven. Imported and Draco-exported in Blender 4.5.17. | CC0 |
 | `concrete-*.webp`, `oak-*.webp` | [Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02) and [Wood Table 001](https://polyhaven.com/a/wood_table_001), from Poly Haven. Converted their 1K colour, normal and roughness maps to WebP and softened the concrete colour contrast. | CC0 |
+| `arjun.glb` | Text-to-3D model made with Meshy through Magnific, remeshed and given a 24-bone skin in Meshy, then finished in Blender 4.5.17 with Smile, Concern and Blink morph targets, 1536 px texture limit and Draco. [Local export script](artwork/3d/export-character.py). | Project-generated asset. No separate licence asserted. |
 | Local Draco decoder | Decoder binaries shipped with the installed Three.js package, with the [Draco licence](public/assets/decoders/draco/LICENSE). | Apache 2.0 |
 
 The [Blender export script](artwork/3d/export-office.py) rebuilds the props from the original Poly Haven glTF downloads and its authored sofa. Rounded meshes and generated material maps provide local fallbacks if the GLB props or PBR textures fail to load.
 
-High enables a blurred floor reflection, bloom and mild depth of field. Medium uses a lower-resolution reflection. Low uses the same materials without the reflection pass. TV-safe further reduces pixel density and limits scene drawing to about 30 frames a second. The visible renderer reports its frame rate in three-second windows when `?metrics=1` is present.
+High enables a blurred floor reflection, bloom and mild depth of field. Medium and Low use the same materials with lighter render settings. TV-safe further reduces pixel density and limits scene drawing to about 30 frames a second. The visible renderer reports its frame rate in three-second windows when `?metrics=1` is present.
 
 ## PhotoCraft artwork exports
 

@@ -6,7 +6,7 @@ export const seats: { id: string; desk: Point; label: string; cabinet: boolean; 
   { id: 'dev', desk: [-7.7, 0, -4.6], label: 'Director cabin', cabinet: true, facing: 0 },
   { id: 'kabir', desk: [-3.7, 0, -4.6], label: 'Creative cabin', cabinet: true, facing: 0 },
   { id: 'meera', desk: [6.65, 0, 1.17], label: 'Brand desk', cabinet: false, facing: Math.PI },
-  { id: 'arjun', desk: [3.2, 0, 1.58], label: 'Creative desk', cabinet: false, facing: Math.PI },
+  { id: 'arjun', desk: [2.87, 0, 2.70], label: 'Creative desk', cabinet: false, facing: Math.PI },
   { id: 'ananya', desk: [5.85, 0, -2.2], label: 'Content desk', cabinet: false, facing: Math.PI },
   { id: 'rohan', desk: [8.85, 0, -.15], label: 'Accounts desk', cabinet: false, facing: Math.PI },
 ]

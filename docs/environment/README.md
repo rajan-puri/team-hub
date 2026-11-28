@@ -1,5 +1,19 @@
 # Team Pulse environment comparison
 
+## Live 3D pilot
+
+[Chrome capture at 1920 × 1080](3d-pilot.webp)
+
+The new composition opens the view of both glass cabins and turns the working desks towards the camera. The sectional, marble table and several plants are 3D models. Concrete and wooden surfaces use 1K PBR maps. Arjun sits at the near workstation with a textured, skinned model. His skeleton drives arm and leg poses, a keyboard reach, sitting, walking and help gestures. The face has Smile, Concern and Blink morph targets.
+
+Chrome loaded the local GLBs and displayed the working, break, meeting, offline, completed, overdue and help states for Arjun. The browser-loaded movement engine also reached the expected state for each of the six members across all seven status or reaction choices. Only Arjun appears as a character in this pilot. The team data still includes all six.
+
+The Medium preset read 30 fps in the separate headless Chrome session on this Mac. The 60 fps target and television performance still need verification. The bundled live models, new surface maps and decoder total 9.69 MB.
+
+Compared with the supplied illustration, the live room still has more visible ceiling and aisle, a simpler skyline and less detailed glass, foliage and workstation joinery. The coffee station, meeting table and seats follow the interactive room layout. Arjun follows the wardrobe and face direction from the brief, with a distinct face and a smaller on-screen presence than the illustration.
+
+## Previous environment comparisons
+
 These 1920 × 1080 exports crop the 16:9 dashboard from Chrome captures. The comparison uses the previously supplied empty office artwork for the room, and the earlier populated dashboard mock-up for the overlays. The image is a design reference and is stored outside the runtime assets.
 
 | Checkpoint | Reference | What still differed at this stage |
