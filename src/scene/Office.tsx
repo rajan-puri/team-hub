@@ -1,8 +1,8 @@
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { Environment, Html, Lightformer, Line, OrbitControls, RoundedBox } from '@react-three/drei'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
-import { ACESFilmicToneMapping, BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, Object3D, SRGBColorSpace, Vector3, type Group, type InstancedMesh, type MeshStandardMaterial, type PointLight, type Texture } from 'three'
+import { ACESFilmicToneMapping, BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, Object3D, SRGBColorSpace, Vector3, type Group, type InstancedMesh, type MeshBasicMaterial, type MeshStandardMaterial, type PointLight, type Texture } from 'three'
 import { Person } from './Person'
 import { BehaviorDirector, type Actor, type Member } from './BehaviorDirector'
 import { Floor } from './Floor'
@@ -109,11 +109,29 @@ function SimplePlant({ at, size = 1, pot = '#e6d8bf', trailing = false }: { at: 
   </group>
 }
 
+// shortcut: read once at load, so changing the OS setting needs a reload.
+const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+// Leaves drift slightly, each plant on its own phase, so the room never looks frozen.
+function Sway({ seed, children }: { seed: number; children: ReactNode }) {
+  const group = useRef<Group>(null)
+  useFrame(({ clock }) => {
+    if (!group.current || still) return
+    const time = clock.elapsedTime * .8 + seed
+    group.current.rotation.z = Math.sin(time) * .03
+    group.current.rotation.x = Math.sin(time * .73 + 1.3) * .022
+  })
+  return <group ref={group}>{children}</group>
+}
+
 function Plant(props: Parameters<typeof SimplePlant>[0]) {
   const size = props.size ?? 1
-  if (props.trailing) return <SimplePlant {...props} />
-  return <OfficeProp name={size < .7 ? 'potted_plant_04' : 'potted_plant_01'} at={props.at}
-    size={size < .7 ? size * 2.4 : size * .83} rotation={props.at[0] * .72} fallback={<SimplePlant {...props} />} />
+  const local = { ...props, at: [0, 0, 0] as Point }
+  return <group position={props.at}><Sway seed={props.at[0] * 1.7 + props.at[2] * 2.3}>
+    {props.trailing ? <SimplePlant {...local} />
+      : <OfficeProp name={size < .7 ? 'potted_plant_04' : 'potted_plant_01'} at={local.at}
+        size={size < .7 ? size * 2.4 : size * .83} rotation={props.at[0] * .72} fallback={<SimplePlant {...local} />} />}
+  </Sway></group>
 }
 
 function Mug({ at, colour = '#dcefea' }: { at: Point; colour?: string }) {
@@ -139,12 +157,12 @@ function Chair({ at, facing = 0, actor }: { at: Point; facing?: number; actor?: 
   })
   return <group ref={chair} position={at} rotation-y={facing}>
     <Shade at={[0, 0, 0]} size={[.46, .43]} />
-    <Soft size={[.61, .10, .55]} at={[0, .47, 0]} colour="#e4e2dc" />
-    <Soft size={[.62, .57, .12]} at={[0, .77, .25]} colour="#f2f0eb" radius={.055} />
-    <Soft size={[.50, .45, .028]} at={[0, .77, .318]} colour="#d8d6d0" radius={.012} />
+    <Soft size={[.61, .10, .55]} at={[0, .47, 0]} colour="#2b2e33" />
+    <Soft size={[.62, .57, .12]} at={[0, .77, .25]} colour="#23262b" radius={.055} />
+    <Soft size={[.50, .45, .028]} at={[0, .77, .318]} colour="#3d4249" radius={.012} />
     {[-.34, .34].map(x => <group key={x}>
-      <Soft size={[.075,.09,.33]} at={[x,.70,.03]} colour="#cfcdc7" radius={.028} />
-      <Box size={[.035,.25,.041]} at={[x,.57,.06]} colour="#b9b8b3" />
+      <Soft size={[.075,.09,.33]} at={[x,.70,.03]} colour="#1d2024" radius={.028} />
+      <Box size={[.035,.25,.041]} at={[x,.57,.06]} colour="#34383d" />
     </group>)}
     <Box size={[.09, .38, .09]} at={[0, .24, 0]} colour={trim} />
     <Box size={[.54, .07, .09]} at={[0, .08, 0]} colour={trim} />
@@ -285,18 +303,28 @@ function Furnishings({ oak, fabric, marble }: { oak: Texture; fabric: Texture; m
       {[-.83, .82].map(x => <Soft key={x} size={[.30, .026, .24]} at={[x, .9, .25]} colour="#edf0d9" radius={.01} />)}
     </group>
     {anchors.meetingSeats.map((at, index) => <Chair key={at.join(',')} at={at} facing={index < 3 ? 0 : Math.PI} />)}
-    {/* Brand sculpture: a glossy teal "S" on a stone plinth, ringed by a floor light like the walkway strips. */}
-    <group position={amenities.sculpture}>
-      <mesh position-y={.012} rotation-x={-Math.PI / 2}><ringGeometry args={[1.02, 1.07, 72]} /><meshBasicMaterial color="#ffe1b6" toneMapped={false} /></mesh>
-      <mesh position-y={.011} rotation-x={-Math.PI / 2}><ringGeometry args={[.96, 1.13, 72]} /><meshBasicMaterial color="#ff9a51" transparent opacity={.18} toneMapped={false} depthWrite={false} /></mesh>
-      <mesh position-y={.075} castShadow receiveShadow><cylinderGeometry args={[.72, .76, .15, 48]} /><meshStandardMaterial color="#3a3d42" roughness={.35} metalness={.2} /></mesh>
-      <mesh position-y={.152} rotation-x={-Math.PI / 2}><ringGeometry args={[.66, .7, 48]} /><meshBasicMaterial color="#ffe1b6" toneMapped={false} /></mesh>
-      {([[1.15, 20], [.55, 200]] as const).map(([y, start]) =>
-        <mesh key={y} position-y={y} rotation-z={start * Math.PI / 180} castShadow>
-          <torusGeometry args={[.3, .085, 18, 56, 250 * Math.PI / 180]} />
-          <meshStandardMaterial color="#2fb5a8" emissive="#0e6f69" emissiveIntensity={.45} metalness={.55} roughness={.22} />
-        </mesh>)}
+    {/* Front lounge: curved teal sofa, round table and pouf on a soft rug. */}
+    <mesh position={[-6.9, .007, 1.0]} rotation-x={-Math.PI / 2} receiveShadow>
+      <circleGeometry args={[1.6, 64]} /><meshStandardMaterial color="#d6d0c8" map={fabric} roughness={1} />
+    </mesh>
+    <OfficeProp name="teal-sectional" at={amenities.sofa} rotation={.9} size={.8} fallback={<group position={amenities.sofa} rotation-y={.9}>
+      <Soft size={[3.3, .43, 1.18]} at={[0, .28, 0]} colour="#126760" map={fabric} radius={.15} />
+      <Soft size={[3.28, .58, .25]} at={[0, .61, -.46]} colour="#1d7c74" map={fabric} radius={.10} />
+    </group>} />
+    <group position={amenities.loungeTable}>
+      <Shade at={[0, 0, 0]} size={[.85, .67]} />
+      <OfficeProp name="coffee_table_round_01" at={[0, 0, 0]} fallback={<>
+        <mesh position-y={.43}><cylinderGeometry args={[.67,.67,.09,36]} /><meshStandardMaterial map={marble} roughness={.22} /></mesh>
+        <Box size={[.15,.39,.15]} at={[0,.21,0]} colour={navy} />
+      </>} />
+      <Plant at={[.32, .477, -.18]} size={.46} pot="#c9c1b2" />
+      <Soft size={[.36,.037,.25]} at={[-.24,.496,.11]} colour="#2c2f33" radius={.018} />
+      <Soft size={[.29,.033,.23]} at={[-.19,.532,.08]} colour="#3c4148" radius={.014} />
+      <Mug at={[.23,.527,.24]} colour="#2a2c30" />
     </group>
+    <mesh position={[amenities.beanBag[0], .30, amenities.beanBag[2]]} scale={[.52, .31, .50]} castShadow>
+      <sphereGeometry args={[1, 22, 12]} /><meshStandardMaterial color="#7d7f86" map={fabric} roughness={.98} />
+    </mesh>
   </>
 }
 
@@ -329,14 +357,18 @@ function Wordmark() {
 
 function RingLights() {
   const warm = useMemo(() => new Color().setRGB(2.35, 1.55, .86), [])
+  const rings = useRef<MeshBasicMaterial[]>([])
+  useFrame(({ clock }) => {
+    if (!still) rings.current.forEach(ring => ring.color.copy(warm).multiplyScalar(1 + Math.sin(clock.elapsedTime * .9) * .09))
+  })
   return <>
-    {([[4.4,3.2,.8,1.40], [1.6,3.25,-2.2,1.12]] as const).map(([x,y,z,r]) =>
+    {([[4.4,3.2,.8,1.40], [1.6,3.25,-2.2,1.12]] as const).map(([x,y,z,r], index) =>
       <group key={x} position={[x,y,z]}>
         <mesh position-y={.045} rotation-x={-1.54}>
           <torusGeometry args={[r,.058,10,72]} /><meshStandardMaterial color="#2e343a" roughness={.35} metalness={.55} />
         </mesh>
         <mesh rotation-x={-1.54}>
-          <torusGeometry args={[r,.052,10,72]} /><meshBasicMaterial color={warm} />
+          <torusGeometry args={[r,.052,10,72]} /><meshBasicMaterial ref={ring => { if (ring) rings.current[index] = ring }} color={warm} />
         </mesh>
         {[-.68,.68].map(offset => <Box key={offset} size={[.025,1.2,.025]} at={[offset*r,.62,0]} colour="#3c3d3e" />)}
       </group>)}
@@ -509,12 +541,13 @@ function Studio({ members, onSelect, reducedMotion, debug, quality, viewVersion 
     {deskPlanters.map(([x, y, z]) =>
       <group key={`${x},${z}`} position={[x, y, z]}>
         <Shade at={[0,0,0]} size={[.57,.43]} />
-        <Soft size={[.73,.56,.48]} at={[0,.28,0]} colour="#edebe3" radius={.05} />
+        <Soft size={[.73,.92,.48]} at={[0,.46,0]} colour="#f1ede6" radius={.03} />
         <Box size={[.75,.012,.50]} at={[0,.012,0]} colour="#ffe1b6" glow="#ffb46e" />
-        <Box size={[.63,.02,.39]} at={[0,.567,0]} colour="#4b4537" />
-        <OfficeProp name="potted_plant_01" at={[0,.22,0]} size={.76} foliageOnly fallback={
-          <Plant at={[0,.56,0]} size={.63} pot="#e7e1d4" trailing />
-        } />
+        <Box size={[.63,.02,.39]} at={[0,.927,0]} colour="#4b4537" />
+        <group position-y={.36}><Sway seed={x + z}>
+          <OfficeProp name="potted_plant_01" at={[0,.22,0]} size={.76} foliageOnly fallback={null} />
+          <SimplePlant at={[0,.06,.02]} size={.62} pot="#ece6dc" trailing />
+        </Sway></group>
       </group>)}
     <RingLights />
     <Wordmark />

@@ -1,19 +1,33 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
 import { Line, MeshReflectorMaterial } from '@react-three/drei'
-import { CanvasTexture, CatmullRomCurve3, SRGBColorSpace, Vector3 } from 'three'
+import { CanvasTexture, CatmullRomCurve3, SRGBColorSpace, Vector3, type Mesh } from 'three'
 import { room } from './layout'
 import { useOfficeMaps } from './OfficeAssets'
 
-const guide = new CatmullRomCurve3([
+const path = new CatmullRomCurve3([
   new Vector3(-2.73, .009, 8.58), new Vector3(-3.0, .009, 5.73), new Vector3(-3.5, .009, 4.1),
   new Vector3(-3.6, .009, 1.7), new Vector3(-3.2, .009, -1.2),
   new Vector3(-.05, .009, -2.9), new Vector3(2.12, .009, -3.35),
-]).getPoints(70)
-// Second strip branches off and runs down the aisle between the desk rows.
-const aisle = new CatmullRomCurve3([
-  new Vector3(-3.5, .009, 3.6), new Vector3(-3.3, .009, 2.1), new Vector3(-1.6, .009, 1.6),
-  new Vector3(1.4, .009, 1.6), new Vector3(4.4, .009, 1.55), new Vector3(8.6, .009, .6),
-]).getPoints(60)
+])
+const guide = path.getPoints(70)
+const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+// A soft glow that travels along the floor strip, so the path reads as alive.
+function Pulse({ offset }: { offset: number }) {
+  const glow = useRef<Mesh>(null)
+  useFrame(({ clock }) => {
+    if (!glow.current) return
+    glow.current.visible = !still
+    glow.current.position.copy(path.getPointAt((clock.elapsedTime * .045 + offset) % 1)).setY(.014)
+  })
+  return <mesh ref={glow} rotation-x={-Math.PI / 2}>
+    <circleGeometry args={[.32, 24]} />
+    <shaderMaterial transparent depthWrite={false} toneMapped={false}
+      vertexShader="varying vec2 coords; void main(){coords=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}"
+      fragmentShader="varying vec2 coords; void main(){float a=1.0-smoothstep(0.0,0.5,length(coords-0.5));gl_FragColor=vec4(1.0,0.86,0.62,a*a*0.9);}" />
+  </mesh>
+}
 
 function concreteTexture() {
   const canvas = document.createElement('canvas')
@@ -66,7 +80,6 @@ export function Floor({ reflection }: { reflection: number }) {
     </mesh>
     <Line points={guide} color="#ff9a51" lineWidth={10} transparent opacity={.17} toneMapped={false} />
     <Line points={guide} color="#ffe1b6" lineWidth={3.4} toneMapped={false} />
-    <Line points={aisle} color="#ff9a51" lineWidth={10} transparent opacity={.17} toneMapped={false} />
-    <Line points={aisle} color="#ffe1b6" lineWidth={3.4} toneMapped={false} />
+    <Pulse offset={0} /><Pulse offset={.5} />
   </>
 }

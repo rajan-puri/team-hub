@@ -89,16 +89,16 @@ export const paintMark: Paint = (ctx, w, h) => {
 export const paintSkyline: Paint = (ctx, w, h) => {
   const random = noise(4390)
   const sky = ctx.createLinearGradient(0, 0, 0, h)
-  sky.addColorStop(0, '#e9b77f')
-  sky.addColorStop(.66, '#ffdcae')
-  sky.addColorStop(1, '#fbe9d2')
+  sky.addColorStop(0, '#4f86d0')
+  sky.addColorStop(.66, '#9cc3ec')
+  sky.addColorStop(1, '#f3d9c4')
   ctx.fillStyle = sky
   ctx.fillRect(0, 0, w, h)
   for (let i = 0; i < 13; i++) {
     const x = random() * w, y = 24 + random() * 120
     const cloud = ctx.createRadialGradient(x, y, 0, x, y, 27 + random() * 85)
-    cloud.addColorStop(0, '#fff2dc88')
-    cloud.addColorStop(1, '#fff2dc00')
+    cloud.addColorStop(0, '#ffffff99')
+    cloud.addColorStop(1, '#ffffff00')
     ctx.fillStyle = cloud
     ctx.fillRect(x - 130, y - 130, 260, 260)
   }
@@ -110,13 +110,13 @@ export const paintSkyline: Paint = (ctx, w, h) => {
       const base = h * (.68 + layer * .078)
       const y = base - height
       const face = ctx.createLinearGradient(x, y, x, base)
-      face.addColorStop(0, ['#e8cdb0', '#c9a98d', '#9c8574'][layer])
-      face.addColorStop(1, ['#ecd6bd', '#b99d84', '#a88f7b'][layer])
+      face.addColorStop(0, ['#c4d3e6', '#93a9c4', '#6c8099'][layer])
+      face.addColorStop(1, ['#d3deec', '#a6b7cc', '#7a8ca3'][layer])
       ctx.fillStyle = face
       ctx.fillRect(x, y, width, height)
-      ctx.fillStyle = ['#d2b597', '#a68a71', '#6f5d50'][layer]
+      ctx.fillStyle = ['#aebfd6', '#7d93b0', '#55677e'][layer]
       ctx.fillRect(x + width * .79, y + width * .075, width * .21, height)
-      ctx.fillStyle = ['#fbe7cf', '#e8cfb2', '#cdb398'][layer]
+      ctx.fillStyle = ['#eef3fa', '#c9d6e6', '#a8b8cc'][layer]
       ctx.fillRect(x, y, width * .79, 3)
       if (layer && random() < .42) ctx.fillRect(x + width * .16, y - 8, width * .47, 8)
       if (layer > 0) for (let row = y + 10; row < base - 5; row += 13) {

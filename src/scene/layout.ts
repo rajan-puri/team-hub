@@ -25,8 +25,10 @@ export const amenities: Record<string, Point> = {
   fridge: [4.20, 0, -4.95],
   rearSofa: [-.84, 0, -5.53],
   meeting: [7.79, 0, -4.62],
-  // Brand sculpture where the front lounge used to be.
-  sculpture: [-5.2, 0, 2.2],
+  // Front lounge from the reference: curved teal sofa, round table and pouf on a rug.
+  sofa: [-8.0, 0, .9],
+  loungeTable: [-6.0, 0, 1.4],
+  beanBag: [-5.8, 0, .2],
   windowStretch: [9.4, 0, -2.8],
 }
 
@@ -37,12 +39,12 @@ const meeting: Point = amenities.meeting
 export const anchors = {
   coffee,
   fridge,
-  sofa: [-7.66, 0, 2.70] as Point,
+  sofa: [-4.9, 0, 1.0] as Point,
   windowStretch: amenities.windowStretch,
   meetingApproach: [meeting[0] - 1.86, 0, meeting[2]] as Point,
   meetingSeats: [1.15, -1.15].flatMap(z => [-.82, 0, .90].map(x => [meeting[0] + x, 0, meeting[2] + z] as Point)),
   breakSpots: [coffee, fridge, [1.73, 0, -3.15],
-    [-7.66, 0, 2.70], [-6.4, 0, -.37], [-8.4, 0, -.5]] as Point[],
+    [-4.9, 0, 1.0], [-6.4, 0, -.37], [-8.4, 0, -.5]] as Point[],
   desks: Object.fromEntries(seats.map(({ id, facing, desk: [x, , z] }) => {
     const side = Math.cos(facing)
     return [id, { seat: [x, 0, z + side * .85] as Point, pullOut: [x, 0, z + side * 1.28] as Point, side }]

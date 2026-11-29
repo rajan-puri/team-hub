@@ -15,7 +15,8 @@ const fixtures = [
   ]),
   ...([
     ['coffee', 1.48, .43], ['fridge', .40, .37],
-    ['rearSofa', .94, .34], ['meeting', 1.34, .62], ['sculpture', .78, .78],
+    ['rearSofa', .94, .34], ['meeting', 1.34, .62],
+    ['sofa', 1.0, 1.0], ['loungeTable', .67, .67], ['beanBag', .5, .5],
   ] as const).map(([name, halfX, halfZ]) => [amenities[name][0], amenities[name][2], halfX, halfZ]),
   ...deskPlanters.map(([x, , z]) => [x, z, .37, .24]),
   [-8.76, 4.1, .32, .32], [9.17, 3.31, .32, .32],
