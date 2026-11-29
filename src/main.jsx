@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { dayNumber, officeTimeZone, useTeamPulse } from './useTeamPulse'
 import { presence, reactions } from './office'
@@ -86,7 +86,7 @@ function Header({ now, isDemo }) {
       <div className="top-divider" />
       <div>
         <div className="flex items-center gap-4"><h1>Team Pulse</h1><span className="live"><i />Live</span></div>
-        {isDemo && <small className="muted">Demo team data</small>}
+        <small className="muted">Real-time team activity, tasks and progress{isDemo && ' · Demo data'}</small>
       </div>
     </div>
     <div className="flex items-center gap-8">
@@ -107,11 +107,12 @@ function Header({ now, isDemo }) {
   </header>
 }
 
-function Office({ members, setDemoStatus, displayScale }) {
+const Office = memo(function Office({ members, setDemoStatus, displayScale }) {
   const [selected, setSelected] = useState(null)
   const [debug, setDebug] = useState(false)
   const [quality, setQuality] = useState('medium')
   const [fps, setFps] = useState(null)
+  const [viewVersion, setViewVersion] = useState(0)
   const metrics = new URLSearchParams(window.location.search).has('metrics')
   const trigger = useRef(null)
   const member = members.find(item => item.id === selected)
@@ -127,7 +128,7 @@ function Office({ members, setDemoStatus, displayScale }) {
 
   return <section className="office absolute inset-0" aria-label="Virtual office"
     onKeyDown={event => { if (event.key === 'Escape' && member) closeCard() }}>
-    <div className="office-canvas"><OfficeScene displayScale={displayScale} members={members} onSelect={selectMember} debug={debug} quality={quality} onFps={metrics ? setFps : undefined} /></div>
+    <div className="office-canvas"><OfficeScene displayScale={displayScale} members={members} onSelect={selectMember} debug={debug} quality={quality} onFps={metrics ? setFps : undefined} viewVersion={viewVersion} /></div>
     <div className="office-roster" aria-label="Team members">
       {members.map(({ id, name, status }) => {
         const [label, colour] = presence[status]
@@ -139,6 +140,7 @@ function Office({ members, setDemoStatus, displayScale }) {
         </button>
       })}
       <div className="quality-tools">
+        <button type="button" className="hotspot" onClick={() => setViewVersion(version => version + 1)}>Reset view</button>
         {metrics && <output aria-label="Rendered frames per second"><span>{fps ?? '—'}</span> fps</output>}
         <label><span className="sr-only">Scene quality</span>
           <select value={quality} onChange={event => { setQuality(event.target.value); setFps(null) }}>
@@ -167,7 +169,7 @@ function Office({ members, setDemoStatus, displayScale }) {
       </label>}
     </aside>}
   </section>
-}
+})
 
 function Panel({ title, icon, children }) {
   return <section className="panel">
@@ -182,13 +184,13 @@ function Donut({ rows, figure, caption }) {
   return <div className="donut-layout">
     <div className="chart" aria-hidden="true">
       <svg viewBox="0 0 120 120">
-        <circle cx="60" cy="60" r="52" fill="none" stroke="#34475a" strokeWidth="10" />
+        <circle cx="60" cy="60" r="52" fill="none" stroke="#ffffff1a" strokeWidth="12" />
         {rows.map(({ label, value, colour }) => {
           const share = total ? value / total * 100 : 0
           const start = offset
           offset += share
           return share > 0 && <circle key={label} cx="60" cy="60" r="52" fill="none" stroke={colour}
-            strokeWidth="10" pathLength="100" strokeDasharray={`${share} ${100 - share}`}
+            strokeWidth="12" pathLength="100" strokeDasharray={`${share} ${100 - share}`}
             strokeDashoffset={-start} transform="rotate(-90 60 60)" />
         })}
       </svg>
@@ -201,12 +203,12 @@ function Donut({ rows, figure, caption }) {
 }
 
 const taskTypes = [
-  ['completed', 'Completed', '#32e4ad'],
-  ['inProgress', 'In progress', '#46bdf5'],
-  ['review', 'Review', '#f5c357'],
-  ['overdue', 'Overdue', '#ff7478'],
+  ['completed', 'Completed', '#30d158'],
+  ['inProgress', 'In progress', '#0a84ff'],
+  ['review', 'Review', '#ffd60a'],
+  ['overdue', 'Overdue', '#ff453a'],
 ]
-const projectColours = ['#32e4ad', '#46bdf5', '#ad9bff']
+const projectColours = ['#30d158', '#64d2ff', '#bf5af2']
 
 function Panels({ data, now }) {
   const teamRows = Object.entries(presence).map(([status, [label, colour]]) => ({

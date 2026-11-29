@@ -22,19 +22,31 @@
       "id": "ananya",
       "name": "Ananya Singh",
       "role": "Content Strategist",
-      "status": "break"
+      "status": "working"
     },
     {
       "id": "rohan",
       "name": "Rohan Verma",
       "role": "Account Manager",
-      "status": "offline"
+      "status": "working"
     },
     {
       "id": "dev",
       "name": "Dev Kapoor",
       "role": "Director",
-      "status": "meeting"
+      "status": "working"
+    },
+    {
+      "id": "ishaan",
+      "name": "Ishaan Malhotra",
+      "role": "Motion Designer",
+      "status": "working"
+    },
+    {
+      "id": "priya",
+      "name": "Priya Nair",
+      "role": "UX Designer",
+      "status": "working"
     }
   ],
   "tasks": [
@@ -78,6 +90,20 @@
       "projectId": "web",
       "title": "Launch approval",
       "dueOffset": 4,
+      "state": "review"
+    },
+    {
+      "id": "ishaan",
+      "projectId": "social",
+      "title": "Reel edits",
+      "dueOffset": 3,
+      "state": "inProgress"
+    },
+    {
+      "id": "priya",
+      "projectId": "web",
+      "title": "Checkout wireframes",
+      "dueOffset": 2,
       "state": "review"
     },
     {

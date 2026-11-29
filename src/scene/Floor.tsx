@@ -5,10 +5,15 @@ import { room } from './layout'
 import { useOfficeMaps } from './OfficeAssets'
 
 const guide = new CatmullRomCurve3([
-  new Vector3(-2.73, .009, 8.58), new Vector3(-2.45, .009, 5.73), new Vector3(-1.67, .009, 2.9),
-  new Vector3(-2.14, .009, .5), new Vector3(-2.07, .009, -1.4),
+  new Vector3(-2.73, .009, 8.58), new Vector3(-3.0, .009, 5.73), new Vector3(-3.5, .009, 4.1),
+  new Vector3(-3.6, .009, 1.7), new Vector3(-3.2, .009, -1.2),
   new Vector3(-.05, .009, -2.9), new Vector3(2.12, .009, -3.35),
 ]).getPoints(70)
+// Second strip branches off and runs down the aisle between the desk rows.
+const aisle = new CatmullRomCurve3([
+  new Vector3(-3.5, .009, 3.6), new Vector3(-3.3, .009, 2.1), new Vector3(-1.6, .009, 1.6),
+  new Vector3(1.4, .009, 1.6), new Vector3(4.4, .009, 1.55), new Vector3(8.6, .009, .6),
+]).getPoints(60)
 
 function concreteTexture() {
   const canvas = document.createElement('canvas')
@@ -49,9 +54,9 @@ export function Floor({ reflection }: { reflection: number }) {
   return <>
     <mesh position={[0, 0, 2.35]} rotation-x={-Math.PI / 2} receiveShadow>
       <planeGeometry args={[room.width, room.depth + 5]} />
-      {reflection ? <MeshReflectorMaterial map={map} normalMap={normalMap} normalScale={[.3,.3]} roughnessMap={roughnessMap} color="#cec0b9" roughness={.39} resolution={reflection}
-        blur={[130, 68]} mixBlur={.75} mixStrength={.55} mirror={.08} />
-        : <meshStandardMaterial map={map} normalMap={normalMap} normalScale={[.3,.3]} roughnessMap={roughnessMap} color="#cec0b9" roughness={.58} metalness={.07} />}
+      {reflection ? <MeshReflectorMaterial map={map} normalMap={normalMap} normalScale={[.3,.3]} roughnessMap={roughnessMap} color="#b3b5ba" roughness={.3} resolution={reflection}
+        blur={[130, 68]} mixBlur={.8} mixStrength={1.2} mirror={.2} />
+        : <meshStandardMaterial map={map} normalMap={normalMap} normalScale={[.3,.3]} roughnessMap={roughnessMap} color="#b3b5ba" roughness={.42} metalness={.07} />}
     </mesh>
     <mesh position={[8, .011, -2.65]} rotation-x={-Math.PI / 2} scale={[2.4, 3.45, 1]}>
       <planeGeometry args={[2, 2]} />
@@ -61,5 +66,7 @@ export function Floor({ reflection }: { reflection: number }) {
     </mesh>
     <Line points={guide} color="#ff9a51" lineWidth={10} transparent opacity={.17} toneMapped={false} />
     <Line points={guide} color="#ffe1b6" lineWidth={3.4} toneMapped={false} />
+    <Line points={aisle} color="#ff9a51" lineWidth={10} transparent opacity={.17} toneMapped={false} />
+    <Line points={aisle} color="#ffe1b6" lineWidth={3.4} toneMapped={false} />
   </>
 }

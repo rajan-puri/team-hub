@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import demo from './demo.json'
 import { presence, reactions } from './office'
 
@@ -32,34 +32,37 @@ export function useTeamPulse(now) {
       ? [{ ...project, progress: Math.round(done / assigned.length * 100) }]
       : []
   })
+  // Stable identities, so the per-second clock tick doesn't re-render the 3D office.
+  const members = useMemo(() => demo.members.map(member => ({ ...member, ...statuses[member.id] })), [statuses])
+  const setDemoStatus = useCallback((id, value) => {
+    if (!demo.members.some(member => member.id === id) || (!Object.hasOwn(presence, value) && !Object.hasOwn(reactions, value))) return
+    const reaction = Object.hasOwn(reactions, value)
+    setDemoState(previous => ({
+      statuses: {
+        ...previous.statuses,
+        [id]: {
+          status: reaction ? 'working' : value,
+          reaction: reaction ? value : undefined,
+          reactionVersion: (previous.statuses[id]?.reactionVersion ?? 0) + 1,
+        },
+      },
+      records: value === 'completed' || value === 'overdue'
+        ? previous.records.map(task => task.id !== id ? task : value === 'completed'
+          ? { ...task, state: 'completed' }
+          : { ...task, state: 'inProgress', dueDay: Math.min(task.dueDay, today - 1) })
+        : previous.records,
+    }))
+  }, [today])
   const deadlines = records.filter(task => task.state !== 'completed' && task.dueDay >= today)
     .sort((a, b) => a.dueDay - b.dueDay)
     .slice(0, 3)
 
   return {
     isDemo: true,
-    members: demo.members.map(member => ({ ...member, ...statuses[member.id] })),
+    members,
     tasks,
     projects,
     deadlines,
-    setDemoStatus(id, value) {
-      if (!demo.members.some(member => member.id === id) || (!Object.hasOwn(presence, value) && !Object.hasOwn(reactions, value))) return
-      const reaction = Object.hasOwn(reactions, value)
-      setDemoState(previous => ({
-        statuses: {
-          ...previous.statuses,
-          [id]: {
-            status: reaction ? 'working' : value,
-            reaction: reaction ? value : undefined,
-            reactionVersion: (previous.statuses[id]?.reactionVersion ?? 0) + 1,
-          },
-        },
-        records: value === 'completed' || value === 'overdue'
-          ? previous.records.map(task => task.id !== id ? task : value === 'completed'
-            ? { ...task, state: 'completed' }
-            : { ...task, state: 'inProgress', dueDay: Math.min(task.dueDay, today - 1) })
-          : previous.records,
-      }))
-    },
+    setDemoStatus,
   }
 }

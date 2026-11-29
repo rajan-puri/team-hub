@@ -89,16 +89,16 @@ export const paintMark: Paint = (ctx, w, h) => {
 export const paintSkyline: Paint = (ctx, w, h) => {
   const random = noise(4390)
   const sky = ctx.createLinearGradient(0, 0, 0, h)
-  sky.addColorStop(0, '#3c8cd1')
-  sky.addColorStop(.66, '#94c8ee')
-  sky.addColorStop(1, '#d9e9e0')
+  sky.addColorStop(0, '#e9b77f')
+  sky.addColorStop(.66, '#ffdcae')
+  sky.addColorStop(1, '#fbe9d2')
   ctx.fillStyle = sky
   ctx.fillRect(0, 0, w, h)
   for (let i = 0; i < 13; i++) {
     const x = random() * w, y = 24 + random() * 120
     const cloud = ctx.createRadialGradient(x, y, 0, x, y, 27 + random() * 85)
-    cloud.addColorStop(0, '#e4f4fc77')
-    cloud.addColorStop(1, '#ecf6ff00')
+    cloud.addColorStop(0, '#fff2dc88')
+    cloud.addColorStop(1, '#fff2dc00')
     ctx.fillStyle = cloud
     ctx.fillRect(x - 130, y - 130, 260, 260)
   }
@@ -110,20 +110,20 @@ export const paintSkyline: Paint = (ctx, w, h) => {
       const base = h * (.68 + layer * .078)
       const y = base - height
       const face = ctx.createLinearGradient(x, y, x, base)
-      face.addColorStop(0, ['#b2cfeb', '#80a8d1', '#557eaf'][layer])
-      face.addColorStop(1, ['#a6c8e1', '#7094bf', '#83a9c8'][layer])
+      face.addColorStop(0, ['#e8cdb0', '#c9a98d', '#9c8574'][layer])
+      face.addColorStop(1, ['#ecd6bd', '#b99d84', '#a88f7b'][layer])
       ctx.fillStyle = face
       ctx.fillRect(x, y, width, height)
-      ctx.fillStyle = ['#8eb4d5', '#608aaf', '#345e88'][layer]
+      ctx.fillStyle = ['#d2b597', '#a68a71', '#6f5d50'][layer]
       ctx.fillRect(x + width * .79, y + width * .075, width * .21, height)
-      ctx.fillStyle = ['#dae9f5', '#adc9e5', '#92b3d8'][layer]
+      ctx.fillStyle = ['#fbe7cf', '#e8cfb2', '#cdb398'][layer]
       ctx.fillRect(x, y, width * .79, 3)
       if (layer && random() < .42) ctx.fillRect(x + width * .16, y - 8, width * .47, 8)
       if (layer > 0) for (let row = y + 10; row < base - 5; row += 13) {
-        ctx.fillStyle = '#d0eaff55'
+        ctx.fillStyle = '#ffe9c855'
         ctx.fillRect(x + 3, row + 7, width * .77, 1)
         for (let column = x + 4; column < x + width * .76 - 2; column += 8) {
-          ctx.fillStyle = random() > .55 ? '#d9efffb0' : '#32547279'
+          ctx.fillStyle = random() > .55 ? '#ffe6bfb0' : '#4a3b3179'
           ctx.fillRect(column, row, 4, 6)
         }
       }

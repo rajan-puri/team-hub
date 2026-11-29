@@ -3,24 +3,30 @@ export type Point = [number, number, number]
 export const room = { width: 21, depth: 13, height: 4.39 }
 export const cabins = [{ x: -7.7, z: -4.25 }, { x: -3.7, z: -4.25 }]
 export const seats: { id: string; desk: Point; label: string; cabinet: boolean; facing: number }[] = [
-  { id: 'dev', desk: [-7.7, 0, -4.6], label: 'Director cabin', cabinet: true, facing: 0 },
-  { id: 'kabir', desk: [-3.7, 0, -4.6], label: 'Creative cabin', cabinet: true, facing: 0 },
-  { id: 'meera', desk: [2.92, 0, 3.05], label: 'Brand desk', cabinet: false, facing: Math.PI },
-  { id: 'arjun', desk: [.71, 0, 5.73], label: 'Creative desk', cabinet: false, facing: Math.PI },
-  { id: 'ananya', desk: [5.05, 0, -.96], label: 'Content desk', cabinet: false, facing: Math.PI },
-  { id: 'rohan', desk: [5.52, 0, 1.62], label: 'Accounts desk', cabinet: false, facing: Math.PI },
+  { id: 'dev', desk: [-7.7, 0, -3.95], label: 'Director cabin', cabinet: true, facing: Math.PI },
+  { id: 'kabir', desk: [-3.7, 0, -3.95], label: 'Creative cabin', cabinet: true, facing: Math.PI },
+  { id: 'ishaan', desk: [-1.6, 0, .3], label: 'Motion desk', cabinet: false, facing: Math.PI },
+  { id: 'ananya', desk: [1.05, 0, .3], label: 'Content desk', cabinet: false, facing: Math.PI },
+  { id: 'rohan', desk: [3.7, 0, .3], label: 'Accounts desk', cabinet: false, facing: Math.PI },
+  { id: 'arjun', desk: [-1.6, 0, 3.2], label: 'Creative desk', cabinet: false, facing: Math.PI },
+  { id: 'priya', desk: [1.05, 0, 3.2], label: 'UX desk', cabinet: false, facing: Math.PI },
+  { id: 'meera', desk: [3.7, 0, 3.2], label: 'Brand desk', cabinet: false, facing: Math.PI },
 ]
-export const foregroundDesk = { width: 2.60, offset: -.36 }
-export const deskPlanters: Point[] = [[2.77, 0, 5.92], [1.45, 0, 3.02], [6.65, 0, 1.80]]
+// White planter boxes at the row ends and between desks, as in the reference.
+export const deskPlanters: Point[] = [[-2.85, 0, .3], [4.95, 0, .3], [-2.85, 0, 3.2], [4.95, 0, 3.2]]
+// Clothing tint per person until each member has their own avatar GLB.
+export const outfits: Record<string, string> = {
+  dev: '#9aa6b8', kabir: '#5f8f6a', ishaan: '#4b5563', ananya: '#d8b24a', rohan: '#20262e',
+  priya: '#6c8fb3', meera: '#9e4f63',
+}
 
 export const amenities: Record<string, Point> = {
   coffee: [2.28, 0, -4.95],
   fridge: [4.20, 0, -4.95],
-  sofa: [-5.79, 0, 1.26],
-  loungeTable: [-5.74, 0, 3.01],
-  beanBag: [-4.29, 0, 3.46],
   rearSofa: [-.84, 0, -5.53],
   meeting: [7.79, 0, -4.62],
+  // Brand sculpture where the front lounge used to be.
+  sculpture: [-5.2, 0, 2.2],
   windowStretch: [9.4, 0, -2.8],
 }
 

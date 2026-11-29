@@ -1,12 +1,12 @@
 export const presence = {
-  working: ['Working', '#32e4ad'],
-  break: ['On break', '#f5c357'],
-  meeting: ['In meeting', '#46bdf5'],
-  offline: ['Offline', '#a0afbf'],
+  working: ['Working', '#30d158'],
+  break: ['On break', '#ff9f0a'],
+  meeting: ['In meeting', '#0a84ff'],
+  offline: ['Offline', '#8e8e93'],
 }
 
 export const reactions = {
-  completed: { primary: 'Completed', colour: '#32e4ad' },
-  overdue: { primary: 'In progress', flag: 'Overdue', colour: '#ff7478' },
-  help: { primary: 'In progress', flag: 'Needs help', colour: '#f5c357' },
+  completed: { primary: 'Completed', colour: '#30d158' },
+  overdue: { primary: 'In progress', flag: 'Overdue', colour: '#ff453a' },
+  help: { primary: 'In progress', flag: 'Needs help', colour: '#ff9f0a' },
 }

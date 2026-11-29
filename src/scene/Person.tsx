@@ -4,16 +4,17 @@ import { Html, useGLTF } from '@react-three/drei'
 import { Bone, Box3, Matrix4, Mesh, Quaternion, SkinnedMesh, Vector3, type Group } from 'three'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import type { Actor } from './BehaviorDirector'
-import { seats } from './layout'
+import { outfits, seats } from './layout'
 
 const assets = `${import.meta.env.BASE_URL}assets/`
 const xAxis = new Vector3(1, 0, 0)
 const yAxis = new Vector3(0, 1, 0)
 const zAxis = new Vector3(0, 0, 1)
-const desk = seats.find(seat => seat.id === 'arjun')!.desk
 
-// Room geometry uses metres. Six feet is 1.8288 m.
-const standingHeight = 1.8288
+// Room geometry uses metres. Heights vary per person so the team doesn't look cloned.
+const statures: Record<string, number> = {
+  dev: 1.80, kabir: 1.76, ishaan: 1.72, ananya: 1.66, rohan: 1.85, arjun: 1.83, priya: 1.63, meera: 1.69,
+}
 const sides = ['left', 'right'] as const
 
 function palmFrame(forward: Vector3, back: Vector3, matrix: Matrix4, across = new Vector3()) {
@@ -22,15 +23,18 @@ function palmFrame(forward: Vector3, back: Vector3, matrix: Matrix4, across = ne
   return matrix.makeBasis(across.crossVectors(back, forward), back, forward)
 }
 
-export function Arjun({ actor, onSelect, reducedMotion }: {
-  actor: Actor; onSelect: () => void; reducedMotion: boolean
+export function Person({ id, actor, onSelect, reducedMotion }: {
+  id: string; actor: Actor; onSelect: () => void; reducedMotion: boolean
 }) {
-  const { scene } = useGLTF(`${assets}models/arjun-adult.glb`, `${assets}decoders/draco/`)
+  const desk = seats.find(seat => seat.id === id)!.desk
+  const outfit = outfits[id]
+  const { scene } = useGLTF(`${assets}models/arjun-avatar.glb`, `${assets}decoders/draco/`)
   const root = useRef<Group>(null)
   const posture = useRef<Group>(null)
   const bubble = useRef<HTMLSpanElement>(null)
   const drink = useRef<Group>(null)
   const lastOpacity = useRef(-1)
+  const stride = useRef({ phase: 0, x: 0, z: 0 })
   const [rotation, swing, handPoint] = useMemo(() => [new Quaternion(), new Quaternion(), new Vector3()] as const, [])
   const contact = useMemo(() => ({
     shoulder: new Vector3(), elbow: new Vector3(), wrist: new Vector3(), target: new Vector3(),
@@ -47,7 +51,7 @@ export function Arjun({ actor, onSelect, reducedMotion }: {
       box.union(object.boundingBox!.clone().applyMatrix4(object.matrixWorld))
     })
     const centre = box.getCenter(new Vector3())
-    const scale = standingHeight / (box.max.y - box.min.y)
+    const scale = (statures[id] ?? 1.78) / (box.max.y - box.min.y)
     const joints = new Map<string, { bone: Bone; bind: Quaternion; x: Vector3; y: Vector3; z: Vector3; side: number }>()
     const face: Mesh[] = []
     const surfaces = new Set<import('three').Material>()
@@ -60,11 +64,18 @@ export function Arjun({ actor, onSelect, reducedMotion }: {
           z: zAxis.clone().applyQuaternion(inverse), side: Math.sign(object.getWorldPosition(new Vector3()).x - centre.x) || 1 })
       }
       if (object instanceof Mesh) {
+        // Clear cornea shells (alpha 0) would turn into white caps over the irises once the fade sets opacity to 1.
+        if (!Array.isArray(object.material) && object.material.opacity === 0) { object.visible = false; return }
         object.castShadow = true
         object.receiveShadow = true
         object.material = Array.isArray(object.material) ? object.material.map(mat => mat.clone()) : object.material.clone()
         for (const material of Array.isArray(object.material) ? object.material : [object.material]) surfaces.add(material)
         if (object.morphTargetDictionary) face.push(object)
+        if (outfit && object.name.includes('outfit_top') && !Array.isArray(object.material)) {
+          const material = object.material as import('three').MeshStandardMaterial
+          material.map = null
+          material.color.set(outfit)
+        }
       }
     })
     const calibration = model.getObjectByProperty('type', 'SkinnedMesh')?.parent?.userData ?? {}
@@ -83,11 +94,16 @@ export function Arjun({ actor, onSelect, reducedMotion }: {
         .multiply(hand.getWorldQuaternion(new Quaternion())) }]
     }))
     return { model, joints, palms, face, surfaces, scale, sitDrop, offset: new Vector3(-centre.x * scale, -box.min.y * scale, -centre.z * scale) }
-  }, [scene])
+  }, [scene, outfit, id])
 
   useFrame((_, delta) => {
     if (!root.current || !posture.current) return
     const { point, facing, visible, opacity, action, seat, time } = actor
+    // Step phase follows distance walked (about 1.4 m per stride), so feet don't slide or shuffle.
+    const gaitState = stride.current
+    gaitState.phase += Math.hypot(point[0] - gaitState.x, point[2] - gaitState.z) * 4.5
+    gaitState.x = point[0]
+    gaitState.z = point[2]
     root.current.position.set(...point)
     root.current.rotation.y = facing
     root.current.visible = visible
@@ -102,12 +118,13 @@ export function Arjun({ actor, onSelect, reducedMotion }: {
       lastOpacity.current = opacity
     }
 
-    const step = action === 'walking' ? Math.sin(time * 10.5) : 0
+    const step = action === 'walking' ? Math.sin(gaitState.phase) : 0
     const gesture = reducedMotion ? 0 : Math.sin(time * 7)
     const atDesk = actor.destination.key === 'desk'
     const typing = atDesk && (action === 'typing' || action === 'stressed')
     const sipping = action === 'coffee' || action === 'energy'
-    const blend = 1 - Math.exp(-delta * 15)
+    const blend = 1 - Math.exp(-delta * 9)
+    const faceBlend = 1 - Math.exp(-delta * 5)
     const bounce = .035 * Math.abs(step)
     posture.current.position.y = -rig.sitDrop * seat + bounce + (action === 'celebrate' ? .027 * Math.max(0, gesture) : 0)
 
@@ -161,7 +178,7 @@ export function Arjun({ actor, onSelect, reducedMotion }: {
         hand.bone.getWorldPosition(wrist)
         const upperLength = shoulder.distanceTo(elbow)
         const lowerLength = elbow.distanceTo(wrist)
-        target.set(desk[0] - .12 + upper.side * .074, .951, desk[2] - .202 - rig.palms[prefix].reach)
+        target.set(desk[0] - .12 + upper.side * .074, .93, desk[2] - .202 - rig.palms[prefix].reach)
         direction.subVectors(target, shoulder)
         const reach = Math.min(direction.length(), (upperLength + lowerLength) * .96)
         direction.normalize()
@@ -191,7 +208,7 @@ export function Arjun({ actor, onSelect, reducedMotion }: {
       ] as const) {
         if (dictionary[name] !== undefined) {
           const index = dictionary[name]
-          weights[index] += (weight - weights[index]) * blend
+          weights[index] += (weight - weights[index]) * (name.includes('Tap') || name === 'Blink' ? 1 : faceBlend)
         }
       }
     }

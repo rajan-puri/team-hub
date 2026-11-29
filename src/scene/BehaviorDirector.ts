@@ -164,7 +164,7 @@ export class BehaviorDirector {
         setAction(actor, 'walking', delta)
         const end = actor.route.at(-1)
         const distanceToEnd = end ? Math.hypot(end[0] - actor.point[0], end[2] - actor.point[2]) : 0
-        const cruise = Math.min(2.75, .20 + actor.time * 7)
+        const cruise = Math.min(1.4, .20 + actor.time * 2.4)
         let budget = Math.min(cruise, Math.max(.40, Math.sqrt(10 * distanceToEnd))) * delta
         while (budget > 0 && actor.route.length) {
           const step = actor.route[0]

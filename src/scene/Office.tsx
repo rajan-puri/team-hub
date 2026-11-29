@@ -1,21 +1,22 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { Environment, Html, Lightformer, Line, RoundedBox } from '@react-three/drei'
+import { Environment, Html, Lightformer, Line, OrbitControls, RoundedBox } from '@react-three/drei'
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { ACESFilmicToneMapping, BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, Object3D, SRGBColorSpace, Vector3, type Group, type InstancedMesh, type MeshStandardMaterial, type PointLight, type Texture } from 'three'
-import { Arjun } from './Arjun'
+import { Person } from './Person'
 import { BehaviorDirector, type Actor, type Member } from './BehaviorDirector'
 import { Floor } from './Floor'
 import { AssetFallback, OfficeProp, useOfficeMaps } from './OfficeAssets'
 import { presets, RenderQuality, type Quality } from './RenderQuality'
 import { paintFabric, paintMarble, paintMark, paintOak, paintSkyline, useSurface } from './Surfaces'
-import { amenities, anchors, cabins, deskPlanters, foregroundDesk, room, seats, type Point } from './layout'
+import { amenities, anchors, cabins, deskPlanters, room, seats, type Point } from './layout'
 
 const navy = '#233448'
 const cream = '#fff5ed'
-const teal = '#168d85'
 const trim = '#142735'
-const cameraPosition: Point = [-1.08, 1.68, 8.05]
-const focus = new Vector3(-.08, -.43, -4.8)
+// Eye-level cinematic default: a person's height, angled across the room from the lounge side.
+const cameraPosition: Point = [-5.0, 2.5, 8.0]
+const focus: Point = [-1.0, 1.45, -2.6]
 
 function Box({ size, at, colour, glow, opacity = 1, map, roughness = .72, metalness = 0 }: {
   size: Point; at: Point; colour: string; glow?: string; opacity?: number; map?: Texture; roughness?: number; metalness?: number
@@ -138,12 +139,12 @@ function Chair({ at, facing = 0, actor }: { at: Point; facing?: number; actor?: 
   })
   return <group ref={chair} position={at} rotation-y={facing}>
     <Shade at={[0, 0, 0]} size={[.46, .43]} />
-    <Soft size={[.61, .10, .55]} at={[0, .47, 0]} colour={navy} />
-    <Soft size={[.62, .57, .12]} at={[0, .77, .25]} colour="#202735" radius={.055} />
-    <Soft size={[.50, .45, .028]} at={[0, .77, .318]} colour="#324055" radius={.012} />
+    <Soft size={[.61, .10, .55]} at={[0, .47, 0]} colour="#e4e2dc" />
+    <Soft size={[.62, .57, .12]} at={[0, .77, .25]} colour="#f2f0eb" radius={.055} />
+    <Soft size={[.50, .45, .028]} at={[0, .77, .318]} colour="#d8d6d0" radius={.012} />
     {[-.34, .34].map(x => <group key={x}>
-      <Soft size={[.075,.09,.33]} at={[x,.70,.03]} colour="#273541" radius={.028} />
-      <Box size={[.035,.25,.041]} at={[x,.57,.06]} colour="#263640" />
+      <Soft size={[.075,.09,.33]} at={[x,.70,.03]} colour="#cfcdc7" radius={.028} />
+      <Box size={[.035,.25,.041]} at={[x,.57,.06]} colour="#b9b8b3" />
     </group>)}
     <Box size={[.09, .38, .09]} at={[0, .24, 0]} colour={trim} />
     <Box size={[.54, .07, .09]} at={[0, .08, 0]} colour={trim} />
@@ -151,70 +152,52 @@ function Chair({ at, facing = 0, actor }: { at: Point; facing?: number; actor?: 
   </group>
 }
 
-function Desk({ at, active, cabinet, facing, oak, mark, reducedMotion, onSelect, foreground }: {
-  at: Point; active: boolean; cabinet: boolean; facing: number; oak: Texture; mark: Texture; reducedMotion: boolean; onSelect?: () => void; foreground: boolean
+function Desk({ at, active, cabinet, facing, oak, mark, reducedMotion, onSelect }: {
+  at: Point; active: boolean; cabinet: boolean; facing: number; oak: Texture; mark: Texture; reducedMotion: boolean; onSelect?: () => void
 }) {
   const screen = useRef<MeshStandardMaterial>(null)
-  const screenHeight = foreground ? 1.355 : 1.17
-  const screenFace: [number, number] = foreground ? [.822,.369] : [.592,.318]
   useFrame(({ clock }) => {
     if (screen.current) screen.current.emissiveIntensity = active
       ? 1.05 + (reducedMotion ? 0 : Math.sin(clock.elapsedTime * 1.25) * .18) : 0
   })
   return <group position={at} rotation-y={facing} onClick={event => { if (onSelect) { event.stopPropagation(); onSelect() } }}>
     <Shade at={[0, 0, .2]} size={[1.12, .91]} />
-    <OfficeProp name={foreground ? 'lead-desk' : 'studio-desk'} at={[0,0,0]} enabled={!cabinet} fallback={<>
-      <Soft size={[foreground ? foregroundDesk.width : 1.78,.105,.94]}
-        at={[foreground ? foregroundDesk.offset : 0,.82,0]} colour={cabinet ? '#f5e7cf' : cream} map={cabinet ? oak : undefined} radius={.035} />
-      {[foreground ? -1.48 : -.73, .73].map(x => <Soft key={x} size={[.075,.77,.72]}
+    <OfficeProp name="studio-desk" at={[0,0,0]} enabled={!cabinet} fallback={<>
+      <Soft size={[1.78,.105,.94]} at={[0,.82,0]} colour={cabinet ? '#f5e7cf' : cream} map={cabinet ? oak : undefined} radius={.035} />
+      {[-.73, .73].map(x => <Soft key={x} size={[.075,.77,.72]}
         at={[x,.39,0]} colour={cabinet ? '#534335' : '#e6ded7'} radius={.022} />)}
     </>} />
-    <group position-x={foreground ? -.57 : 0} position-z={foreground ? .36 : 0}>
-      <OfficeProp name={foreground ? "lead-monitor-arm" : "studio-monitor"} at={[0,0,0]} fallback={<>
-        <Soft size={foreground ? [.86,.407,.055] : [.68,.40,.067]} at={[.11,screenHeight,-.15]} colour="#24333e" radius={.033} />
-        <Soft size={[.092,.19,.07]} at={[.11,.94,-.15]} colour="#3a4651" radius={.02} />
-        <Soft size={[.25,.026,.15]} at={[.11,.888,-.11]} colour="#414c55" radius={.012} />
-      </>} />
-      {active && !cabinet && <mesh position={[.11, screenHeight + .073, foreground ? -.181 : -.200]} rotation-y={Math.PI}>
-        <planeGeometry args={[.118,.136]} /><meshBasicMaterial map={mark} transparent toneMapped={false} depthWrite={false} />
-      </mesh>}
-      <mesh position={[.11,screenHeight,foreground ? -.121 : -.114]}>
-        <planeGeometry args={screenFace} />
-        <meshStandardMaterial ref={screen} color={active ? '#18414d' : '#111b22'} emissive={active ? '#195875' : '#000000'} roughness={.28} />
-      </mesh>
-      {active && <mesh position={[.11,screenHeight + .004,foreground ? -.119 : -.112]}>
-        <planeGeometry args={[.200,.224]} />
-        <meshBasicMaterial map={mark} toneMapped={false} transparent depthWrite={false} />
-      </mesh>}
-    </group>
-    {foreground ? <>
-      <OfficeProp name="macbook-pro" at={[0,0,0]} fallback={
-        <Soft size={[.384,.019,.267]} at={[.12,.882,.249]} colour="#414750" radius={.006} />
-      } />
-      {active && <mesh position={[.12,1.013,.098]} rotation-x={-.34}>
-        <planeGeometry args={[.350,.193]} />
-        <meshStandardMaterial color="#192b3b" emissive="#234a63" emissiveIntensity={.52} roughness={.27} />
-      </mesh>}
-    </> : <>
-      <Soft size={[.39, .027, .14]} at={[.12, .887, .22]} colour="#303c48" radius={.012} />
-      <Batch entries={Array.from({length: 24}, (_, i) => ({
-        at: [-.038 + i % 8 * .046, .905, .184 + Math.floor(i / 8) * .036],
-        size: [.033,.008,.024], colour: '#778793',
-      }))} />
-      <Soft size={[.068,.031,.105]} at={[.39,.895,.24]} colour="#354650" radius={.02} />
-    </>}
+    {/* Monitor sits beside the person and angles towards them, so it doesn't hide their face from the room.
+        Cabins are seen from their other side, so the monitor goes on the opposite side there. */}
+    <group position={[cabinet ? .61 : -.37, 0, -.13]} rotation-y={cabinet ? -.4 : .4}><group position={[-.11, 0, .13]}>
+        <OfficeProp name="studio-monitor" at={[0,0,0]} fallback={<>
+          <Soft size={[.68,.40,.067]} at={[.11,1.17,-.15]} colour="#24333e" radius={.033} />
+          <Soft size={[.092,.19,.07]} at={[.11,.94,-.15]} colour="#3a4651" radius={.02} />
+          <Soft size={[.25,.026,.15]} at={[.11,.888,-.11]} colour="#414c55" radius={.012} />
+        </>} />
+        {active && !cabinet && <mesh position={[.11, 1.243, -.200]} rotation-y={Math.PI}>
+          <planeGeometry args={[.118,.136]} /><meshBasicMaterial map={mark} transparent toneMapped={false} depthWrite={false} />
+        </mesh>}
+        <mesh position={[.11,1.17,-.114]}>
+          <planeGeometry args={[.592,.318]} />
+          <meshStandardMaterial ref={screen} color={active ? '#18414d' : '#111b22'} emissive={active ? '#195875' : '#000000'} roughness={.28} />
+        </mesh>
+        {active && <mesh position={[.11,1.174,-.112]}>
+          <planeGeometry args={[.200,.224]} />
+          <meshBasicMaterial map={mark} toneMapped={false} transparent depthWrite={false} />
+        </mesh>}
+    </group></group>
+    <Soft size={[.39, .027, .14]} at={[.12, .887, .22]} colour="#303c48" radius={.012} />
+    <Batch entries={Array.from({length: 24}, (_, i) => ({
+      at: [-.038 + i % 8 * .046, .905, .184 + Math.floor(i / 8) * .036],
+      size: [.033,.008,.024], colour: '#778793',
+    }))} />
+    <Soft size={[.068,.031,.105]} at={[.39,.895,.24]} colour="#354650" radius={.02} />
     <Soft size={[.21,.021,.16]} at={[-.42,.89,.25]} colour="#cca978" radius={.009} />
     <Box size={[.17,.007,.135]} at={[-.42,.905,.25]} colour="#ddd3be" />
     <Mug at={[.60,.925,.24]} colour={cabinet ? '#a5d1ce' : '#223e4b'} />
-    {foreground && <>
-      <Can at={[-1.22,.94,.22]} colour="#236668" />
-      <Can at={[-1.38,.94,.21]} colour="#183c42" />
-      <Soft size={[.245,.029,.18]} at={[-1.20,.892,-.12]} colour="#424e54" radius={.013} />
-      <Soft size={[.228,.025,.175]} at={[-1.20,.917,-.12]} colour="#b8a689" radius={.011} />
-      <Soft size={[.40,.73,.66]} at={[-1.29,.38,.03]} colour="#dedbd0" radius={.035} />
-    </>}
-    {!cabinet && !foreground && <Can at={[.73,.93,-.22]} colour="#419887" />}
-    <Plant at={[-.66, .874, -.27]} size={.38} pot="#ede1cd" />
+    {!cabinet && <Can at={[.42,.93,.30]} colour="#419887" />}
+    <Plant at={[cabinet ? -.66 : .62, .874, -.27]} size={.38} pot="#ede1cd" />
   </group>
 }
 
@@ -223,8 +206,9 @@ function Cabin({ x, z, oak, mark }: { x: number; z: number; oak: Texture; mark: 
     <Box size={[3.56,2.99,.08]} at={[0,1.51,-1.50]} colour="#967052" map={oak} />
     <Box size={[3.42,.047,.065]} at={[0,2.83,-1.43]} colour="#ffedc7" glow="#ffbb78" />
     <Box size={[3.65, .023, 3.05]} at={[0, .014, 0]} colour="#c5a07e" map={oak} roughness={.53} />
-    <Soft size={[3.65, .10, 3.05]} at={[0, 3.10, 0]} colour="#33414a" radius={.03} />
-    <Soft size={[3.65,.36,.13]} at={[0,3.27,1.47]} colour="#ccc1b6" radius={.023} />
+    <Soft size={[3.65, .10, 3.05]} at={[0, 3.10, 0]} colour="#eceae4" radius={.03} />
+    <Soft size={[3.65,.36,.13]} at={[0,3.27,1.47]} colour="#f4f2ed" radius={.023} />
+    {[-1.25, -.15, 1.05].map(px => <Plant key={px} at={[px, 3.12, 1.15]} size={.62} pot="#f4f2ed" trailing />)}
     <Box size={[3.60,.027,.026]} at={[0,3.081,1.49]} colour="#ffebcf" glow="#ffc187" />
     <Box size={[3.42,.022,.06]} at={[0,3.032,.71]} colour="#ffe5ba" glow="#ffc880" />
     {[-1.79, 1.79].map(side => <group key={side}>
@@ -258,23 +242,6 @@ function Cabin({ x, z, oak, mark }: { x: number; z: number; oak: Texture; mark: 
 
 function Furnishings({ oak, fabric, marble }: { oak: Texture; fabric: Texture; marble: Texture }) {
   return <>
-    <mesh position={[-5.88,.013,2.39]} rotation-x={-Math.PI / 2} scale={[2.24,1.66,1]}>
-      <circleGeometry args={[1,52]} /><meshStandardMaterial color="#97877a" map={fabric} roughness={1} />
-    </mesh>
-    <OfficeProp name="teal-sectional" at={amenities.sofa} fallback={<group position={amenities.sofa} rotation-y={Math.PI}>
-      <Shade at={[0, 0, 0]} size={[1.88, .87]} />
-      <Soft size={[3.3, .43, 1.18]} at={[0, .28, 0]} colour="#126760" map={fabric} radius={.15} />
-      <Soft size={[3.28, .58, .25]} at={[0, .61, .46]} colour={teal} map={fabric} radius={.10} />
-      {[-1.43, 1.49].map(x => <Soft key={x} size={[.29, .47, 1.12]} at={[x, .52, .02]} colour="#24958a" map={fabric} radius={.13} />)}
-      {[-.91, 0, .91].map(x => <group key={x}>
-        <Soft size={[.84, .19, .86]} at={[x, .51, -.073]} colour="#2baca1" map={fabric} radius={.075} />
-        <Soft size={[.80,.35,.13]} at={[x,.70,.326]} colour="#31a9a1" map={fabric} radius={.055} />
-      </group>)}
-      {([[-1.02,.88,.29,'#d8ad83'],[-.56,.86,.31,'#b9c0bb'],[.9,.87,.30,'#e2b487']] as const).map(([x,y,z,colour], i) =>
-        <group key={x} position={[x,y,z]} rotation-z={i % 2 ? .20 : -.22}>
-          <Soft size={[.41,.42,.18]} at={[0,0,0]} colour={colour} map={fabric} radius={.08} />
-        </group>)}
-    </group>} />
     <group position={amenities.rearSofa}>
       <Soft size={[1.86,.40,.66]} at={[0,.20,0]} colour="#a68255" map={oak} radius={.034} />
       <Soft size={[1.82,.10,.66]} at={[0,.445,.006]} colour="#206260" map={fabric} radius={.040} />
@@ -282,20 +249,6 @@ function Furnishings({ oak, fabric, marble }: { oak: Texture; fabric: Texture; m
       <Soft size={[.32,.33,.134]} at={[-.61,.661,-.137]} colour="#d6bb97" map={fabric} radius={.057} />
       <Soft size={[.30,.30,.136]} at={[.54,.653,-.141]} colour="#bca184" map={fabric} radius={.053} />
     </group>
-    <group position={amenities.loungeTable}>
-      <Shade at={[0, 0, 0]} size={[.85, .67]} />
-      <OfficeProp name="coffee_table_round_01" at={[0, 0, 0]} fallback={<>
-        <mesh position-y={.43}><cylinderGeometry args={[.67,.67,.09,36]} /><meshStandardMaterial map={marble} roughness={.22} /></mesh>
-        <Box size={[.15,.39,.15]} at={[0,.21,0]} colour={navy} />
-      </>} />
-      <Plant at={[.32, .477, -.18]} size={.46} pot="#667864" />
-      <Soft size={[.36,.037,.25]} at={[-.24,.496,.11]} colour="#304351" radius={.018} />
-      <Soft size={[.29,.033,.23]} at={[-.19,.532,.08]} colour="#cfaf79" radius={.014} />
-      <Mug at={[.23,.527,.24]} colour="#284654" />
-    </group>
-    <mesh position={[amenities.beanBag[0], .30, amenities.beanBag[2]]} scale={[.52, .31, .50]}>
-      <sphereGeometry args={[1, 22, 12]} /><meshStandardMaterial color="#5a6070" map={fabric} roughness={.98} />
-    </mesh>
     <group position={amenities.coffee}>
       <Soft size={[2.94,1.08,.09]} at={[0,1.49,-.58]} colour="#c6af92" map={marble} radius={.025} roughness={.38} />
       <Box size={[2.65,.063,.56]} at={[0,.036,.03]} colour="#392a22" />
@@ -318,13 +271,6 @@ function Furnishings({ oak, fabric, marble }: { oak: Texture; fabric: Texture; m
         <cylinderGeometry args={[.137,.137,.30,16]} /><meshPhysicalMaterial color="#71afcb" opacity={.72} transparent roughness={.21} clearcoat={1} />
       </mesh>
       <Box size={[.20,.09,.015]} at={[-1.01,1.16,.168]} colour="#6b8291" />
-      {[2.22,2.63].map(y => <group key={y} position={[-.36,y,-1.03]}>
-        <Soft size={[1.59,.07,.29]} at={[0,0,0]} colour="#ad7747" map={oak} radius={.019} />
-        <Box size={[1.49,.017,.021]} at={[0,-.042,.12]} colour="#ffe3ae" glow="#ffbc7b" />
-        <Mug at={[-.49,.078,.02]} colour="#ede2cd" />
-        <Mug at={[-.28,.078,.02]} colour="#9caf9b" />
-        <Soft size={[.24,.13,.13]} at={[.41,.105,-.01]} colour="#948473" radius={.019} />
-      </group>)}
       <pointLight position={[0, 1.64, .52]} intensity={2.5} distance={3.5} color="#ffd9a3" />
     </group>
     <OfficeProp name="glass-cooler" at={amenities.fridge} fallback={
@@ -339,6 +285,18 @@ function Furnishings({ oak, fabric, marble }: { oak: Texture; fabric: Texture; m
       {[-.83, .82].map(x => <Soft key={x} size={[.30, .026, .24]} at={[x, .9, .25]} colour="#edf0d9" radius={.01} />)}
     </group>
     {anchors.meetingSeats.map((at, index) => <Chair key={at.join(',')} at={at} facing={index < 3 ? 0 : Math.PI} />)}
+    {/* Brand sculpture: a glossy teal "S" on a stone plinth, ringed by a floor light like the walkway strips. */}
+    <group position={amenities.sculpture}>
+      <mesh position-y={.012} rotation-x={-Math.PI / 2}><ringGeometry args={[1.02, 1.07, 72]} /><meshBasicMaterial color="#ffe1b6" toneMapped={false} /></mesh>
+      <mesh position-y={.011} rotation-x={-Math.PI / 2}><ringGeometry args={[.96, 1.13, 72]} /><meshBasicMaterial color="#ff9a51" transparent opacity={.18} toneMapped={false} depthWrite={false} /></mesh>
+      <mesh position-y={.075} castShadow receiveShadow><cylinderGeometry args={[.72, .76, .15, 48]} /><meshStandardMaterial color="#3a3d42" roughness={.35} metalness={.2} /></mesh>
+      <mesh position-y={.152} rotation-x={-Math.PI / 2}><ringGeometry args={[.66, .7, 48]} /><meshBasicMaterial color="#ffe1b6" toneMapped={false} /></mesh>
+      {([[1.15, 20], [.55, 200]] as const).map(([y, start]) =>
+        <mesh key={y} position-y={y} rotation-z={start * Math.PI / 180} castShadow>
+          <torusGeometry args={[.3, .085, 18, 56, 250 * Math.PI / 180]} />
+          <meshStandardMaterial color="#2fb5a8" emissive="#0e6f69" emissiveIntensity={.45} metalness={.55} roughness={.22} />
+        </mesh>)}
+    </group>
   </>
 }
 
@@ -362,8 +320,9 @@ function Wordmark() {
     return map
   }, [])
   useEffect(() => () => texture.dispose(), [texture])
-  return <mesh position={[.44, 3.42, -6.12]}>
-    <planeGeometry args={[3.6, 1.20]} />
+  // Centred on the part of the slat wall the default camera can see (cabin 2 hides the left side).
+  return <mesh position={[1.1, 2.95, -6.12]}>
+    <planeGeometry args={[4.2, 1.40]} />
     <meshBasicMaterial map={texture} transparent depthWrite={false} toneMapped={false} />
   </mesh>
 }
@@ -371,7 +330,7 @@ function Wordmark() {
 function RingLights() {
   const warm = useMemo(() => new Color().setRGB(2.35, 1.55, .86), [])
   return <>
-    {([[2.32,3.75,2.71,1.40], [2.54,3.69,-.44,1.17]] as const).map(([x,y,z,r]) =>
+    {([[4.4,3.2,.8,1.40], [1.6,3.25,-2.2,1.12]] as const).map(([x,y,z,r]) =>
       <group key={x} position={[x,y,z]}>
         <mesh position-y={.045} rotation-x={-1.54}>
           <torusGeometry args={[r,.058,10,72]} /><meshStandardMaterial color="#2e343a" roughness={.35} metalness={.55} />
@@ -379,7 +338,7 @@ function RingLights() {
         <mesh rotation-x={-1.54}>
           <torusGeometry args={[r,.052,10,72]} /><meshBasicMaterial color={warm} />
         </mesh>
-        {[-.68,.68].map(offset => <Box key={offset} size={[.025,.65,.025]} at={[offset*r,.34,0]} colour="#3c3d3e" />)}
+        {[-.68,.68].map(offset => <Box key={offset} size={[.025,1.2,.025]} at={[offset*r,.62,0]} colour="#3c3d3e" />)}
       </group>)}
   </>
 }
@@ -419,7 +378,7 @@ function DebugScene({ director }: { director: BehaviorDirector }) {
   useFrame(({ clock, camera, size }) => {
     if (clock.elapsedTime - last.current < .12) return
     last.current = clock.elapsedTime
-    setRoutes(Object.entries(director.actors).filter(([id]) => id === 'arjun').map(([id, actor]) => ({
+    setRoutes(Object.entries(director.actors).map(([id, actor]) => ({
       id, action: actor.action, points: [[...actor.point], ...actor.route],
     })))
     const placed: typeof labels = []
@@ -452,8 +411,8 @@ function DebugScene({ director }: { director: BehaviorDirector }) {
   </>
 }
 
-function Studio({ members, onSelect, reducedMotion, debug, quality }: {
-  members: Member[]; onSelect: (id: string) => void; reducedMotion: boolean; debug: boolean; quality: Quality
+function Studio({ members, onSelect, reducedMotion, debug, quality, viewVersion }: {
+  members: Member[]; onSelect: (id: string) => void; reducedMotion: boolean; debug: boolean; quality: Quality; viewVersion: number
 }) {
   const [director] = useState(() => new BehaviorDirector())
   const oakFallback = useSurface(1024, 1024, paintOak)
@@ -467,19 +426,24 @@ function Studio({ members, onSelect, reducedMotion, debug, quality }: {
     at: [-5.05 + i * .196, 1.94, -6.34], size: [.150,3.80,.115],
     colour: ['#c39774','#b78662','#b58461','#c2916d'][i % 4],
   })), [])
-  const sceneMembers = useMemo(() => members.filter(member => member.id === 'arjun'), [members])
-  useFrame((_, delta) => director.update(sceneMembers, delta), -1)
-  const next = useRef(new Vector3())
-  useFrame(({ camera, pointer }, delta) => {
-    next.current.set(cameraPosition[0] + (reducedMotion ? 0 : pointer.x * .34), cameraPosition[1] + (reducedMotion ? 0 : pointer.y * .16), cameraPosition[2])
-    camera.position.lerp(next.current, 1 - Math.exp(-4 * delta))
-    camera.lookAt(focus)
+  useFrame((_, delta) => director.update(members, delta), -1)
+  const controls = useRef<OrbitControlsImpl>(null)
+  useEffect(() => {
+    // controls.reset() would restore the target saved before the target prop applied, so set both explicitly.
+    if (!viewVersion || !controls.current) return
+    controls.current.target.set(...focus)
+    controls.current.object.position.set(...cameraPosition)
+    controls.current.update()
+  }, [viewVersion])
+  useFrame(({ camera, size }) => {
+    // Lens shift: lifts the floor clear of the dashboard panels without tilting the camera down.
+    camera.setViewOffset(size.width, size.height, 0, size.height * .21, size.width, size.height)
   })
 
   return <>
     <color attach="background" args={['#0d1c2b']} />
     <fog attach="fog" args={['#0d1c2b', 25, 46]} />
-    <hemisphereLight args={['#ebefff', '#b58b73', 1.37]} />
+    <hemisphereLight args={['#fff1e2', '#b58b73', 1.65]} />
     <directionalLight position={[-3, 3.64, 7]} intensity={2.15} color="#ffe3ca" castShadow={quality === 'high'}
       shadow-mapSize={[1024, 1024]} shadow-camera-left={-13} shadow-camera-right={13}
       shadow-camera-top={11} shadow-camera-bottom={-11} shadow-camera-far={26} shadow-normalBias={.045} />
@@ -488,10 +452,10 @@ function Studio({ members, onSelect, reducedMotion, debug, quality }: {
     <pointLight position={[-.65, 2.31, 6.65]} intensity={8} distance={5.8} color="#ffe2c7" />
     <pointLight position={[2.88, 2.85, 4.88]} intensity={5.7} distance={5.2} color="#a7d9ff" />
     {(quality === 'high' || quality === 'medium') && <Environment resolution={128} frames={1} environmentIntensity={.32}>
-      <Lightformer form="rect" intensity={2.3} color="#cfe7ff" position={[8, 4, 2]} scale={[9, 7]} target={[0, 0, 0]} />
+      <Lightformer form="rect" intensity={2.6} color="#ffd9a8" position={[8, 4, 2]} scale={[9, 7]} target={[0, 0, 0]} />
       <Lightformer form="rect" intensity={1.8} color="#ffc38d" position={[-6, 5, 0]} scale={[10, 5]} target={[0, 0, 0]} />
     </Environment>}
-    <directionalLight position={[10, 5, -3]} intensity={2.05} color="#b9d9ff" />
+    <directionalLight position={[14, 4, -2]} intensity={3.1} color="#ffcf94" />
     <Floor reflection={presets[quality].reflection} />
     <Box size={[room.width, .18, room.depth + 5]} at={[0, -.11, 2.35]} colour="#70513e" />
     <Box size={[22.2,.15,17.3]} at={[0,4.43,1.92]} colour="#23282e" glow="#242930" />
@@ -514,7 +478,7 @@ function Studio({ members, onSelect, reducedMotion, debug, quality }: {
     <Batch entries={slats} maps={oakMaps} />
     <group position={[10.42,0,-1.01]}>
       <mesh position={[.072,2.16,0]} rotation-y={-Math.PI/2}>
-        <planeGeometry args={[10.56,4.13]} /><meshBasicMaterial map={skyline} color="#e1eeff" toneMapped={false} />
+        <planeGeometry args={[10.56,4.13]} /><meshBasicMaterial map={skyline} toneMapped={false} />
       </mesh>
       <Box size={[.043,4.12,10.5]} at={[0,2.16,0]} colour="#8ec4d6" opacity={.12} roughness={.15} metalness={.20} />
       {Array.from({length:8},(_,i) => <Box key={i} size={[.12,4.25,.073]} at={[0,2.155,-5.22+i*1.49]} colour="#26313a" metalness={.44} roughness={.31} />)}
@@ -531,18 +495,22 @@ function Studio({ members, onSelect, reducedMotion, debug, quality }: {
     {([-9.2,5.8,9.5] as const).map((x,i) =>
       <Plant key={x} at={[x,0,[-2.1,-5.9,2.6][i]]}
         size={i === 0 ? 1.38 : 1.13} pot={i > 0 ? '#f1eee6' : '#d9c7ae'} trailing={i > 0} />)}
-    {([[-9,3.02,-.7],[-2.62,3.05,-4.9],[4.7,3.02,-4.9],[9.6,3.02,-3.2],[9.6,3.04,-.55]] as Point[]).map(at =>
+    {([[-9,3.02,-.7],[-2.62,3.05,-4.9],[4.7,3.02,-4.9],[9.6,3.02,-3.2],[9.6,3.04,-.55],[-8.3,3.2,3.4],[-6.2,3.3,4.9],[9.5,3.1,1.8],
+      ...[-4.6,-2.2,.3,2.9,4.6].map(z => [9.75,3.35,z] as Point), ...[5.8,7.4,9.0].map(x => [x,3.35,-6.0] as Point)] as Point[]).map(at =>
       <group key={at.join(',')} position={at}>
         <Plant at={[0,0,0]} size={.67} pot="#b9ac94" trailing />
         <Box size={[.022,.70,.022]} at={[0,.52,0]} colour="#5b5049" />
       </group>)}
     <Plant at={[-8.76,0,4.1]} size={1.42} />
     <Plant at={[9.17,0,3.31]} size={1.58} />
+    <Plant at={[-9.5,0,5.7]} size={1.75} />
+    <Plant at={[9.7,0,5.6]} size={1.8} />
 
     {deskPlanters.map(([x, y, z]) =>
-      <group key={x} position={[x, y, z]}>
+      <group key={`${x},${z}`} position={[x, y, z]}>
         <Shade at={[0,0,0]} size={[.57,.43]} />
         <Soft size={[.73,.56,.48]} at={[0,.28,0]} colour="#edebe3" radius={.05} />
+        <Box size={[.75,.012,.50]} at={[0,.012,0]} colour="#ffe1b6" glow="#ffb46e" />
         <Box size={[.63,.02,.39]} at={[0,.567,0]} colour="#4b4537" />
         <OfficeProp name="potted_plant_01" at={[0,.22,0]} size={.76} foliageOnly fallback={
           <Plant at={[0,.56,0]} size={.63} pot="#e7e1d4" trailing />
@@ -554,23 +522,31 @@ function Studio({ members, onSelect, reducedMotion, debug, quality }: {
       <Box key={z} size={[.07, 1.6, .09]} at={[-10.34, 2.12, z]} colour="#865a44" />)}
     <pointLight position={[-8.65, 2.7, 1.30]} intensity={6} distance={5} color="#ffbe8e" />
     <Neon reducedMotion={reducedMotion} />
+    <OrbitControls ref={controls} makeDefault target={focus} enableDamping dampingFactor={.08}
+      minDistance={3} maxDistance={15} minPolarAngle={.75} maxPolarAngle={1.53}
+      minAzimuthAngle={-1.25} maxAzimuthAngle={.55} rotateSpeed={.6} zoomSpeed={.7} panSpeed={.6}
+      onChange={event => {
+        // Keep panning inside the room so the office never slides out of view.
+        const { target } = event!.target as OrbitControlsImpl
+        target.set(Math.min(8, Math.max(-8, target.x)), Math.min(2.4, Math.max(.4, target.y)), Math.min(4, Math.max(-5.5, target.z)))
+      }} />
     {debug && <DebugScene director={director} />}
     {seats.map(({ id, desk, cabinet, facing }) => {
       const member = members.find(person => person.id === id)
       const active = member?.status === 'working'
-      const actor = id === 'arjun' ? director.actors[id] : undefined
+      const actor = director.actors[id]
       return <group key={id}>
-        <Desk at={desk} foreground={id === 'arjun'} active={active} cabinet={cabinet} facing={facing} oak={oak} mark={mark} reducedMotion={reducedMotion} onSelect={member ? () => onSelect(id) : undefined} />
+        <Desk at={desk} active={active} cabinet={cabinet} facing={facing} oak={oak} mark={mark} reducedMotion={reducedMotion} onSelect={member ? () => onSelect(id) : undefined} />
         <Chair at={anchors.desks[id].seat} actor={actor} facing={facing} />
         {actor && <AssetFallback fallback={null}><Suspense fallback={null}>
-          <Arjun actor={actor} reducedMotion={reducedMotion} onSelect={() => onSelect(id)} />
+          <Person id={id} actor={actor} reducedMotion={reducedMotion} onSelect={() => onSelect(id)} />
         </Suspense></AssetFallback>}
       </group>
     })}
   </>
 }
 
-export function OfficeScene({ members, onSelect, debug = false, quality, displayScale, onFps }: { members: Member[]; onSelect: (id: string) => void; debug?: boolean; quality: Quality; displayScale: number; onFps?: (fps: number) => void }) {
+export function OfficeScene({ members, onSelect, debug = false, quality, displayScale, onFps, viewVersion = 0 }: { members: Member[]; onSelect: (id: string) => void; debug?: boolean; quality: Quality; displayScale: number; onFps?: (fps: number) => void; viewVersion?: number }) {
   const [hidden, setHidden] = useState(false)
   const [reducedMotion, setReducedMotion] = useState(false)
   useEffect(() => {
@@ -589,9 +565,9 @@ export function OfficeScene({ members, onSelect, debug = false, quality, display
   const pixelRatio = window.devicePixelRatio * displayScale
   const dpr = quality === 'high' ? Math.max(1, Math.min(presets.high.dpr, pixelRatio)) : presets[quality].dpr
   return <Canvas dpr={dpr} shadows={quality === 'high'} gl={{ toneMapping: ACESFilmicToneMapping }} resize={{ offsetSize: true }} frameloop={hidden ? 'never' : 'always'}
-    camera={{ position: cameraPosition, fov: 55, near: .1, far: 70 }}
+    camera={{ position: cameraPosition, fov: 50, near: .1, far: 70 }}
     fallback={<p className="office-fallback">The 3D office needs WebGL. You can still use the team controls.</p>}>
-    <Studio members={members} onSelect={onSelect} reducedMotion={reducedMotion} debug={debug} quality={quality} />
+    <Studio members={members} onSelect={onSelect} reducedMotion={reducedMotion} debug={debug} quality={quality} viewVersion={viewVersion} />
     <RenderQuality quality={quality} dpr={dpr} onFps={onFps} />
   </Canvas>
 }
